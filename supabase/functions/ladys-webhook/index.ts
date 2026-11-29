@@ -219,7 +219,6 @@ async function ladysHandle(ev: any, settings: any) {
       return;
     }
     if (data.startsWith("ladys_rx=")) {
-      if (puid !== LADYS_OWNER_UID) return;
       const r = await ladysHandleExecPostback(data);
       if (r) await ladysReply(ev.replyToken, [{ type: "text", text: r }]);
       return;
@@ -233,14 +232,22 @@ async function ladysHandle(ev: any, settings: any) {
     await ladysRememberImage(ev, boundGroup);
     return;
   }
-  // 一對一傳錄音(10 分鐘內):先回「整理中」,背景轉逐字稿 + 摘要,完成後推播(只認帳號擁有者)
-  if (ev.type === "message" && src.type === "user" && src.userId === LADYS_OWNER_UID && ladysIsRecordMsg(ev.message)) {
+  // 傳錄音(10 分鐘內):一對一只認帳號擁有者;家庭群組認你和老婆(誰傳就記誰的)。
+  // 先回「整理中」,背景轉逐字稿 + 摘要(含行程 / 待辦 / 支出 / 應收),完成後回覆或推播
+  const recGroup = src.type === "group" && !!boundGroup && src.groupId === boundGroup;
+  if (ev.type === "message" && ladysIsRecordMsg(ev.message) && ((src.type === "user" && src.userId === LADYS_OWNER_UID) || (recGroup && src.userId))) {
+    let owner = "husband";
+    if (recGroup) {
+      const [m] = await ladysSelect("ladys_members", `ladys_line_uid=eq.${encodeURIComponent(src.userId)}&select=ladys_role`);
+      if (!m && src.userId !== LADYS_OWNER_UID) return;
+      owner = m?.ladys_role === "wife" ? "wife" : "husband";
+    }
     const no = ladysRecordPrecheck(ev.message);
     // 短語音不先回「整理中」,把 reply token 留給答案;長語音 / 音檔先回「整理中」
     const short = !no && ladysIsShortVoice(ev.message);
     if (!short) await ladysReply(ev.replyToken, [{ type: "text", text: no ?? "🎙️ 收到錄音,整理中(約 1 分鐘)…" }]);
     if (!no) {
-      const job = ladysRecordProcess(ev.message, src.userId, short ? ev.replyToken : "");
+      const job = ladysRecordProcess(ev.message, recGroup ? boundGroup! : src.userId, short ? ev.replyToken : "", owner, recGroup);
       // deno-lint-ignore no-explicit-any
       const rt = (globalThis as any).EdgeRuntime;
       if (rt?.waitUntil) rt.waitUntil(job); else await job;
@@ -287,6 +294,16 @@ async function ladysHandle(ev: any, settings: any) {
     }
     if (/^貨款/.test(text)) {
       await ladysReply(ev.replyToken, [await ladysCmdReceivable(text, uid)]);
+      return;
+    }
+    // 回覆群組裡的錄音整理卡並輸入「執行」→ 逐筆確認卡(沒有引用的「執行」當一般對話)
+    if (ladysIsExecCmd(text) && ev.message.quotedMessageId) {
+      let msgs: unknown[];
+      try { msgs = await ladysExecCommand(String(ev.message.quotedMessageId), gid); } catch (e) {
+        console.error("ladys exec group", e instanceof Error ? e.message : e);
+        msgs = [{ type: "text", text: "執行時出了點問題,請稍後再試一次 🙏" }];
+      }
+      await ladysReply(ev.replyToken, msgs);
       return;
     }
     if (LADYS_COMMANDS.includes(text)) {

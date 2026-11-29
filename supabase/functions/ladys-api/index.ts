@@ -209,7 +209,7 @@ async function ladysSaveSettings(b: any) {
     if (Number.isInteger(n) && n >= 0 && n <= 14) patch.ladys_period_remind_days = n;
   }
   if (["wife", "both", "off"].includes(b.period_remind_to)) patch.ladys_period_remind_to = b.period_remind_to;
-  for (const k of ["push_empty", "extract_events", "extract_expenses", "extract_notes", "gcal_enabled", "workout_enabled", "shoot_enabled"]) {
+  for (const k of ["push_empty", "extract_events", "extract_expenses", "extract_notes", "gcal_enabled", "workout_enabled", "shoot_enabled", "morning_voice"]) {
     if (typeof b[k] === "boolean") patch[`ladys_${k}`] = b[k];
   }
   await ladysUpdate("ladys_settings", "id=eq.1", patch);

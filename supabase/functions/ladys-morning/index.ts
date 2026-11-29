@@ -1,7 +1,8 @@
 // LadyS — 早上推播(pg_cron → ladys_tick() → 這裡)
 //   supabase functions deploy ladys-morning --no-verify-jwt
 // 推「今天 + 明天」行程(含每年重複的紀念日)與紀念日倒數到綁定群組;今天沒行程時依設定推「今天沒有安排」。
-// 經期預測提醒不進群組,改用一對一私訊(依設定:老婆 / 兩人 / 關閉)。不呼叫 AI。
+// 經期預測提醒不進群組,改用一對一私訊(依設定:老婆 / 兩人 / 關閉)。
+// AI 講稿(開場一句 + 今日重點 + 鼓勵)與卡通感語音見 _shared/ladys-voice.ts;AI 或語音失敗就退回原本的卡片。
 
 import {
   ladysAddDays, ladysCard, ladysCheckCronKey, ladysClaimRun, ladysDayLabel, ladysEventLine,
@@ -11,6 +12,7 @@ import {
 import {
   ladysAnniversaryReminders, ladysDaysBetween, ladysExpandYearly, ladysLoadPeriodStats, ladysYearlyEvents,
 } from "../_shared/ladys-life.ts";
+import { type LadysScript, ladysMorningScript, ladysMorningVoice } from "../_shared/ladys-voice.ts";
 
 const LADYS_GREETING: Record<string, string> = {
   butler: "早安 ☀️ 今天也要好好照顧自己喔",
@@ -39,8 +41,19 @@ async function ladysPeriodRemind(settings: any, today: string): Promise<number> 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return ladysJson({ error: "METHOD" }, 405);
   if (!(await ladysCheckCronKey(req))) return ladysJson({ error: "UNAUTHORIZED" }, 401);
-  let runDate = ladysTodayTaipei();
-  try { const b = await req.json(); if (/^\d{4}-\d{2}-\d{2}$/.test(b?.run_date ?? "")) runDate = b.run_date; } catch { /* 用今天 */ }
+  let runDate = ladysTodayTaipei(), dryRun = false;
+  try { const b = await req.json(); dryRun = b?.dry_run === true; if (/^\d{4}-\d{2}-\d{2}$/.test(b?.run_date ?? "")) runDate = b.run_date; } catch { /* 用今天 */ }
+
+  // 測試:只產講稿與語音、回傳結果,不推播、不記執行紀錄
+  if (dryRun) {
+    try {
+      const evs = await ladysEventsBetween(runDate, ladysAddDays(runDate, 2));
+      const script = await ladysMorningScript([`【今天 ${ladysDayLabel(runDate)}】`, ...evs.map(ladysEventLine)].join("\n") || "(今天沒有安排)");
+      const t0 = Date.now();
+      const voice = await ladysMorningVoice(script.say);
+      return ladysJson({ ok: true, script, voice, voice_build_ms: Date.now() - t0 });
+    } catch (e) { return ladysJson({ error: String(e instanceof Error ? e.message : e).slice(0, 300) }, 500); }
+  }
 
   const runId = await ladysClaimRun("morning", runDate);
   if (!runId) return ladysJson({ ok: true, skipped: "already_ran" });
@@ -63,15 +76,39 @@ Deno.serve(async (req) => {
       await ladysFinishRun(runId, "skipped", { reason: "empty", periodSent });
       return ladysJson({ ok: true, skipped: "empty" });
     }
-    const lines = [
-      LADYS_GREETING[settings.ladys_persona] ?? LADYS_GREETING.butler,
+    const schedule = [
       `【今天 ${ladysDayLabel(runDate)}】`,
       ...(todayList.length ? todayList.map(ladysEventLine) : ["今天沒有安排 🌿"]),
       ...(tomorrowList.length ? [`【明天 ${ladysDayLabel(tomorrow)}】`, ...tomorrowList.map(ladysEventLine)] : []),
       ...(annivLines.length ? ["【紀念日倒數】", ...annivLines] : []),
     ];
-    await ladysPush(settings.ladys_group_id, [ladysCard("今日行程", lines, { view: "calendar" }, { hero: "morning" })]);
-    await ladysFinishRun(runId, "done", { today: todayList.length, tomorrow: tomorrowList.length, anniv: annivLines.length, periodSent });
+    // AI 講稿:失敗就用原本的問候語
+    let script: LadysScript | null = null, aiErr = "";
+    try {
+      const todos = await ladysSelect("ladys_notes", "ladys_deleted=eq.false&ladys_done=eq.false&ladys_kind=eq.todo&order=ladys_created_at.desc&limit=10&select=ladys_content");
+      script = await ladysMorningScript([...schedule, "【未完成待辦】", ...(todos.length ? todos.map((t: any) => `・${t.ladys_content}`) : ["(無)"])].join("\n"));
+    } catch (e) { aiErr = String(e instanceof Error ? e.message : e).slice(0, 160); }
+    const lines = [
+      script?.headline || (LADYS_GREETING[settings.ladys_persona] ?? LADYS_GREETING.butler),
+      ...schedule,
+      ...(script?.points.length ? ["【今日重點】", ...script.points.map((p) => `・${p}`)] : []),
+      ...(script?.cheer ? [`💪 ${script.cheer}`] : []),
+    ];
+    const card = ladysCard("今日行程", lines, { view: "calendar" }, { hero: "morning" });
+    // 語音:任何一步失敗就只送卡片;卡片 + 語音同一次 push 算一則
+    let voice: any = null, voiceErr = "";
+    if (script?.say && settings.ladys_morning_voice !== false) {
+      try { voice = await ladysMorningVoice(script.say); } catch (e) { voiceErr = String(e instanceof Error ? e.message : e).slice(0, 160); }
+    }
+    try { await ladysPush(settings.ladys_group_id, voice ? [card, voice] : [card]); } catch (e) {
+      if (!voice) throw e;
+      voiceErr = `PUSH:${String(e instanceof Error ? e.message : e).slice(0, 120)}`;
+      voice = null;
+      await ladysPush(settings.ladys_group_id, [card]);
+    }
+    if (aiErr || voiceErr) console.error("ladys morning voice", aiErr, voiceErr);
+    await ladysFinishRun(runId, "done", { today: todayList.length, tomorrow: tomorrowList.length, anniv: annivLines.length, periodSent,
+      voice: !!voice, voice_ms: voice?.duration ?? 0, ai_error: aiErr || undefined, voice_error: voiceErr || undefined });
     return ladysJson({ ok: true, today: todayList.length, tomorrow: tomorrowList.length });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

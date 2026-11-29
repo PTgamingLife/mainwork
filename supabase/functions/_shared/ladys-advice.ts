@@ -25,7 +25,7 @@ async function ladysAdviceContext(): Promise<string> {
     safe(ladysSelect("ladys_shoots", "ladys_deleted=eq.false&ladys_owner=neq.wife&ladys_status=not.in.(已上片,暫停)&order=ladys_date.asc.nullslast&limit=20&select=ladys_date,ladys_topic,ladys_status,ladys_next_step"), []),
     safe(ladysSelect("ladys_agent_tasks", "ladys_status=in.(待指派,待處理,處理中)&order=ladys_created_at.desc&limit=20&select=ladys_agent,ladys_status,ladys_content"), []),
     safe(ladysSelect("ladys_advice_log", "order=ladys_created_at.desc&limit=5&select=ladys_created_at,ladys_question,ladys_answer"), []),
-    safe(ladysSelect("ladys_recordings", "ladys_status=eq.done&order=ladys_created_at.desc&limit=10&select=ladys_created_at,ladys_title,ladys_summary"), []),
+    safe(ladysSelect("ladys_recordings", "ladys_status=eq.done&or=(ladys_detail->>owner.is.null,ladys_detail->>owner.neq.wife)&order=ladys_created_at.desc&limit=10&select=ladys_created_at,ladys_title,ladys_summary"), []),
   ]);
 
   const month = today.slice(0, 7);

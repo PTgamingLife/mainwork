@@ -125,8 +125,9 @@ function pendingLine(p: any): string {
     const ymd = ladysTodayTaipei(new Date(d.ladys_start_at));
     return `📅 ${ladysDayLabel(ymd)} ${d.ladys_all_day ? "全天" : ladysHm(d.ladys_start_at)} ${d.ladys_title.replace(/^💼 /, "")}`;
   }
-  if (p.ladys_kind === "todo") return `☑️ ${d.ladys_content.replace(/^💼 /, "")}`;
-  return `${d.ladys_flow === "in" ? "💵 收入" : "💰"} $${Number(d.ladys_amount).toLocaleString("en-US")} ${d.ladys_note.replace(/^💼 /, "")}`;
+  if (p.ladys_kind === "todo") return `☑️ ${d.ladys_content.replace(/^(💼|🎙️) /, "")}`;
+  if (p.ladys_kind === "receivable") return `🧾 應收 ${d.ladys_party} $${Number(d.ladys_amount).toLocaleString("en-US")}`;
+  return `${d.ladys_flow === "in" ? "💵 收入" : "💰"} $${Number(d.ladys_amount).toLocaleString("en-US")} ${d.ladys_note.replace(/^(💼|🎙️) /, "")}`;
 }
 
 export function ladysWorkCards(items: any[], title = "💼 工作群記錄,要加入嗎?"): unknown[] {
@@ -163,7 +164,7 @@ export function ladysWorkCards(items: any[], title = "💼 工作群記錄,要�
   return cards;
 }
 
-const TABLE: Record<string, string> = { event: "ladys_events", todo: "ladys_notes", expense: "ladys_expenses" };
+const TABLE: Record<string, string> = { event: "ladys_events", todo: "ladys_notes", expense: "ladys_expenses", receivable: "ladys_receivables" };
 const fresh = () => encodeURIComponent(new Date(Date.now() - LADYS_WORK_EXPIRE_DAYS * 864e5).toISOString());
 
 // 先把狀態從 pending 改掉(搶到才寫入),避免連按兩次重複加入
