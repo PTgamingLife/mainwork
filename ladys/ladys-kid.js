@@ -1,6 +1,6 @@
 // LadyS LIFF — 👶 小孩每日:待辦頁的分頁。記哥哥 / 弟弟每天完成的事(喝藥、魚油…),文字紀錄、不打勾。在 ladys.js 之前載入
 const LADYS_KIDS = [["elder", "🧒 哥哥"], ["younger", "👦 弟弟"]];
-const LADYS_TODO_TABS = [["todo", "☑️ 一般待辦"], ["kid", "👶 小孩每日"]];
+const LADYS_TODO_TABS = [["todo", "☑️ 待辦"], ["kid", "👶 小孩每日"]];
 
 function todoTabs() {
   const tab = ladysS.todoTab || "todo";

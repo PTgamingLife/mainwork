@@ -2,6 +2,7 @@
 //   supabase functions deploy ladys-morning --no-verify-jwt
 // 推「今天 + 明天」行程(含每年重複的紀念日)與紀念日倒數到綁定群組;今天沒行程時依設定推「今天沒有安排」。
 // 經期預測提醒不進群組,改用一對一私訊(依設定:老婆 / 兩人 / 關閉)。
+// 每日待辦(ladys_notes kind=daily)放在卡片【🔁 今日待辦】並進 AI 講稿。
 // AI 講稿(開場一句 + 今日重點 + 鼓勵)與卡通感語音見 _shared/ladys-voice.ts;AI 或語音失敗就退回原本的卡片。
 
 import {
@@ -76,11 +77,16 @@ Deno.serve(async (req) => {
       await ladysFinishRun(runId, "skipped", { reason: "empty", periodSent });
       return ladysJson({ ok: true, skipped: "empty" });
     }
+    // 每日待辦(每天重複):今天還沒打勾的都列出來
+    const daily = await ladysSelect("ladys_notes",
+      `ladys_deleted=eq.false&ladys_kind=eq.daily&or=(ladys_done_date.is.null,ladys_done_date.neq.${runDate})&order=ladys_created_at.asc&limit=10&select=ladys_content`)
+      .catch((e) => { console.error("ladys morning daily", e instanceof Error ? e.message : e); return []; });
     const schedule = [
       `【今天 ${ladysDayLabel(runDate)}】`,
       ...(todayList.length ? todayList.map(ladysEventLine) : ["今天沒有安排 🌿"]),
       ...(tomorrowList.length ? [`【明天 ${ladysDayLabel(tomorrow)}】`, ...tomorrowList.map(ladysEventLine)] : []),
       ...(annivLines.length ? ["【紀念日倒數】", ...annivLines] : []),
+      ...(daily.length ? ["【🔁 今日待辦】", ...daily.map((t: any) => `□ ${t.ladys_content}`)] : []),
     ];
     // AI 講稿:失敗就用原本的問候語
     let script: LadysScript | null = null, aiErr = "";
@@ -107,7 +113,7 @@ Deno.serve(async (req) => {
       await ladysPush(settings.ladys_group_id, [card]);
     }
     if (aiErr || voiceErr) console.error("ladys morning voice", aiErr, voiceErr);
-    await ladysFinishRun(runId, "done", { today: todayList.length, tomorrow: tomorrowList.length, anniv: annivLines.length, periodSent,
+    await ladysFinishRun(runId, "done", { today: todayList.length, tomorrow: tomorrowList.length, anniv: annivLines.length, daily: daily.length, periodSent,
       voice: !!voice, voice_ms: voice?.duration ?? 0, ai_error: aiErr || undefined, voice_error: voiceErr || undefined });
     return ladysJson({ ok: true, today: todayList.length, tomorrow: tomorrowList.length });
   } catch (e) {

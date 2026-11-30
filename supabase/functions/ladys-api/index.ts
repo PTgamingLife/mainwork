@@ -56,7 +56,7 @@ async function ladysLoad(uid: string) {
       "&select=id,ladys_title,ladys_start_at,ladys_end_at,ladys_all_day,ladys_location,ladys_note,ladys_owner,ladys_source,ladys_recur"),
     ladysSelect("ladys_expenses", `ladys_deleted=eq.false&ladys_date=gte.${Number(today.slice(0, 4)) - 1}-01-01&order=ladys_date.desc,ladys_created_at.desc` +
       "&select=id,ladys_date,ladys_amount,ladys_category,ladys_payer,ladys_note,ladys_flow"),
-    ladysSelect("ladys_notes", "ladys_deleted=eq.false&order=ladys_done.asc,ladys_created_at.desc&select=id,ladys_content,ladys_kind,ladys_owner,ladys_done"),
+    ladysSelect("ladys_notes", "ladys_deleted=eq.false&order=ladys_done.asc,ladys_created_at.desc&select=id,ladys_content,ladys_kind,ladys_owner,ladys_done,ladys_done_date"),
     ladysSelect("ladys_life", `ladys_deleted=eq.false&ladys_date=gte.${ladysAddDays(today, -400)}&order=ladys_date.desc,ladys_created_at.desc` +
       "&select=id,ladys_date,ladys_kind,ladys_content,ladys_owner"),
     ladysSelect("ladys_receivables", "ladys_deleted=eq.false&order=ladys_status.asc,ladys_created_at.desc&limit=300" +
@@ -101,11 +101,14 @@ function ladysExpenseRow(b: any) {
 }
 
 function ladysNoteRow(b: any) {
+  const kind = ["goal", "daily"].includes(b.kind) ? b.kind : "todo";
   return {
     ladys_content: str(b.content, 120) || bad("BAD_CONTENT"),
-    ladys_kind: b.kind === "goal" ? "goal" : "todo",
+    ladys_kind: kind,
     ladys_owner: owner(b.owner),
-    ladys_done: b.done === true,
+    // 每日待辦:打勾只算今天(ladys_done_date = 今天),隔天自動回到未完成
+    ladys_done: kind === "daily" ? false : b.done === true,
+    ladys_done_date: kind === "daily" && b.done === true ? ladysTodayTaipei() : null,
   };
 }
 
