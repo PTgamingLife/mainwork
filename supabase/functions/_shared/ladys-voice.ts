@@ -63,28 +63,40 @@ async function toMp3(pcm: Int16Array): Promise<Uint8Array> {
 const sb = (path: string, init: RequestInit = {}) => fetch(`${SUPABASE_URL}/storage/v1/${path}`,
   { ...init, headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, ...(init.headers ?? {}) } });
 
-// 講稿 → LINE 語音訊息;上傳新檔成功後刪掉舊檔
-export async function ladysMorningVoice(say: string): Promise<{ type: "audio"; originalContentUrl: string; duration: number }> {
+// 文字 → MP3(OpenAI TTS pcm → 選用升調 → lamejs);早晨講稿與英文單字卡共用
+export async function ladysTtsMp3(text: string, opt: { voice?: string; speed?: number; pitch?: number } = {}): Promise<{ mp3: Uint8Array; ms: number }> {
   if (!OPENAI_KEY) throw new Error("NO_OPENAI_KEY");
-  if (!say.trim()) throw new Error("EMPTY_SAY");
+  if (!text.trim()) throw new Error("EMPTY_SAY");
   const r = await fetch("https://api.openai.com/v1/audio/speech", {
     method: "POST", headers: { Authorization: `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "tts-1-hd", voice: "nova", input: say.slice(0, 320), speed: 0.9, response_format: "pcm" }),
+    body: JSON.stringify({ model: "tts-1-hd", voice: opt.voice ?? "nova", input: text.slice(0, 320), speed: opt.speed ?? 0.9, response_format: "pcm" }),
   });
   if (!r.ok) throw new Error(`TTS_${r.status}:${(await r.text()).slice(0, 120)}`);
   const buf = await r.arrayBuffer();
-  const pcm = raisePitch(new Int16Array(buf, 0, Math.floor(buf.byteLength / 2)));
+  const raw = new Int16Array(buf, 0, Math.floor(buf.byteLength / 2));
+  const pcm = opt.pitch && opt.pitch !== 1 ? raisePitch(raw, opt.pitch) : raw;
   const mp3 = await toMp3(pcm);
   if (mp3.length > 2_000_000) throw new Error("MP3_TOO_BIG");
+  return { mp3, ms: Math.round(pcm.length / RATE * 1000) };
+}
 
-  const name = `${crypto.randomUUID()}.mp3`;
-  const up = await sb(`object/${BUCKET}/${name}`, { method: "POST", headers: { "Content-Type": "audio/mpeg" }, body: new Blob([mp3 as BlobPart], { type: "audio/mpeg" }) });
+// 上傳到公開 bucket,回傳公開網址
+export async function ladysStoragePut(bucket: string, name: string, body: Uint8Array, type: string): Promise<string> {
+  const up = await sb(`object/${bucket}/${name}`, { method: "POST", headers: { "Content-Type": type, "x-upsert": "true" }, body: new Blob([body as BlobPart], { type }) });
   if (!up.ok) throw new Error(`UPLOAD_${up.status}:${(await up.text()).slice(0, 120)}`);
+  return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${name}`;
+}
+
+// 講稿 → LINE 語音訊息;上傳新檔成功後刪掉舊檔
+export async function ladysMorningVoice(say: string): Promise<{ type: "audio"; originalContentUrl: string; duration: number }> {
+  const { mp3, ms } = await ladysTtsMp3(say, { pitch: 1.19 });
+  const name = `${crypto.randomUUID()}.mp3`;
+  const url = await ladysStoragePut(BUCKET, name, mp3, "audio/mpeg");
   try {
     const list = await (await sb(`object/list/${BUCKET}`, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prefix: "", limit: 100 }) })).json();
     const old = (Array.isArray(list) ? list : []).map((x: any) => String(x.name)).filter((n: string) => n.endsWith(".mp3") && n !== name);
     if (old.length) await sb(`object/${BUCKET}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: old }) });
   } catch (e) { console.error("ladys voice cleanup", e instanceof Error ? e.message : e); }
-  return { type: "audio", originalContentUrl: `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${name}`, duration: Math.round(pcm.length / RATE * 1000) };
+  return { type: "audio", originalContentUrl: url, duration: ms };
 }
