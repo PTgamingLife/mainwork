@@ -1,6 +1,7 @@
 // LadyS — 晚間整理(pg_cron → ladys_tick() → 這裡)
 //   supabase functions deploy ladys-nightly --no-verify-jwt
 // 整理邏輯在 _shared/ladys-extract.ts;這裡只負責「一天一次」與推播到群組。
+// 運動卡(_shared/ladys-workout-cards.ts)放在同一次 push 最後面,沒東西整理也照推。
 // secrets:見 _shared/ladys.ts,另加 ANTHROPIC_API_KEY
 
 import {
@@ -8,6 +9,7 @@ import {
 } from "../_shared/ladys.ts";
 import { ladysProcessPending } from "../_shared/ladys-extract.ts";
 import { ladysWorkProcess } from "../_shared/ladys-work.ts";
+import { ladysWorkoutCards } from "../_shared/ladys-workout-cards.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return ladysJson({ error: "METHOD" }, 405);
@@ -27,15 +29,20 @@ Deno.serve(async (req) => {
       work = w.detail;
       r.cards.push(...w.cards);
     } catch (e) { work = { error: String(e instanceof Error ? e.message : e).slice(0, 160) }; }
-    r.cards = r.cards.slice(0, 5);
-    r.detail = { ...r.detail, work };
+    // 運動卡:失敗不影響整理卡;一次 push 最多 5 則,先保留運動卡的位置
+    let wk: unknown[] = [], workout: any = null;
+    try { const w = await ladysWorkoutCards(settings, runDate); wk = w.cards; workout = w.detail; }
+    catch (e) { workout = { error: String(e instanceof Error ? e.message : e).slice(0, 160) }; }
+    const main = r.cards.slice(0, 5 - wk.length);
+    r.cards = [...main, ...wk];
+    r.detail = { ...r.detail, work, workout };
     const pushed = !!(r.cards.length && settings.ladys_group_id);
     if (pushed) {
       // 整理卡 + 刪除確認卡同一次推送,只算 1 則;若格式被拒,退回只推整理卡
       try { await ladysPush(settings.ladys_group_id, r.cards); } catch (e) {
         if (r.cards.length < 2) throw e;
         console.error("ladys nightly multi push failed, fallback", e instanceof Error ? e.message : e);
-        await ladysPush(settings.ladys_group_id, r.cards.slice(0, 1));
+        await ladysPush(settings.ladys_group_id, main.length ? main.slice(0, 1) : wk.slice(0, 1));
       }
     }
     await ladysFinishRun(runId, r.status, { ...r.detail, pushed });

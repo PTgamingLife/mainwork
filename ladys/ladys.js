@@ -117,12 +117,17 @@ function viewList() {
 
 
 function viewNotes(kind) {
+  const today = ladysS.data.today;
+  const isDone = (n) => (n.ladys_kind === "daily" ? n.ladys_done_date === today : n.ladys_done);
   const rows = ladysS.data.notes.filter((n) => (kind === "goal" ? n.ladys_kind === "goal" : n.ladys_kind !== "goal"));
-  const open = rows.filter((n) => !n.ladys_done), done = rows.filter((n) => n.ladys_done);
-  const item = (n) => `<div class="ladys-item ${n.ladys_done ? "ladys-done" : ""}" data-edit="note" data-id="${n.id}">
-    <button class="ladys-check ${n.ladys_done ? "on" : ""}" data-toggle="${n.id}" aria-label="完成">${n.ladys_done ? "✓" : ""}</button>
+  const daily = kind === "goal" ? [] : rows.filter((n) => n.ladys_kind === "daily");
+  const normal = rows.filter((n) => n.ladys_kind !== "daily");
+  const open = normal.filter((n) => !isDone(n)), done = normal.filter(isDone);
+  const item = (n) => `<div class="ladys-item ${isDone(n) ? "ladys-done" : ""}" data-edit="note" data-id="${n.id}">
+    <button class="ladys-check ${isDone(n) ? "on" : ""}" data-toggle="${n.id}" aria-label="完成">${isDone(n) ? "✓" : ""}</button>
     <div class="t"><div>${kind === "goal" ? "🎯 " : ""}${esc(n.ladys_content)}</div><div class="s">${LADYS_OWNER[n.ladys_owner] || ""}</div></div></div>`;
-  return `<div class="ladys-card">${open.length ? open.map(item).join("") : `<div class="ladys-empty">${kind === "goal" ? "還沒有目標 🌱" : "全部完成了 ✨"}</div>`}</div>
+  const dailyHtml = daily.length ? `<div class="ladys-sec">🔁 每日待辦 ${daily.filter(isDone).length}/${daily.length}(每天早上提醒)</div><div class="ladys-card">${daily.map(item).join("")}</div>` : "";
+  return `${dailyHtml}${daily.length ? '<div class="ladys-sec">☑️ 一般待辦</div>' : ""}<div class="ladys-card">${open.length ? open.map(item).join("") : `<div class="ladys-empty">${kind === "goal" ? "還沒有目標 🌱" : "全部完成了 ✨"}</div>`}</div>
     ${done.length ? `<div class="ladys-sec">已完成 ${done.length}</div><div class="ladys-card">${done.map(item).join("")}</div>` : ""}`;
 }
 
@@ -191,9 +196,9 @@ function openSheet(kind, row) {
   } else if (kind === "expense") {
     html = expenseSheet(row, isNew, d.today);
   } else {
-    const k = row?.ladys_kind === "goal" || (!row && ladysS.view === "goals") ? "goal" : "todo";
+    const k = row ? (["goal", "daily"].includes(row.ladys_kind) ? row.ladys_kind : "todo") : ladysS.view === "goals" ? "goal" : "todo";
     html = `<h3>${isNew ? "新增" : "編輯"}</h3>
-      <div class="ladys-field"><label>類型</label>${seg("kind", [["goal", "🎯 目標"], ["todo", "☑️ 待辦"]], k)}</div>
+      <div class="ladys-field"><label>類型</label>${seg("kind", [["goal", "🎯 目標"], ["todo", "☑️ 一般待辦"], ["daily", "🔁 每日待辦"]], k)}</div>
       <div class="ladys-field"><label>內容</label><textarea id="fContent" rows="3" maxlength="120">${esc(row?.ladys_content)}</textarea></div>
       <div class="ladys-field"><label>是誰的</label>${seg("owner", OWNER_OPTS, row?.ladys_owner || "both")}</div>`;
   }
@@ -213,7 +218,7 @@ async function saveSheet() {
   else if (kind === "shoot") data = { id, topic: v("fTopic"), date: v("fDate"), time: v("fTime"), owner: segVal("owner"), content: v("fContent"), prep: v("fPrep"), status: v("fStatus"), next_step: v("fNext") };
   else if (kind === "receivable") data = { id, party: v("fParty"), amount: v("fAmount"), owner: segVal("owner") };
   else if (kind === "expense") data = { id, amount: v("fAmount"), date: v("fDate"), category: v("fCat"), note: v("fNote"), payer: segVal("owner"), flow: v("fFlow") };
-  else { const old = ladysS.data.notes.find((n) => n.id === id); data = { id, content: v("fContent"), kind: segVal("kind"), owner: segVal("owner"), done: old?.ladys_done === true }; }
+  else { const old = ladysS.data.notes.find((n) => n.id === id); data = { id, content: v("fContent"), kind: segVal("kind"), owner: segVal("owner"), done: old?.ladys_kind === "daily" ? old.ladys_done_date === ladysS.data.today : old?.ladys_done === true }; }
   if (kind === "event" && !data.title.trim()) return toast("請填內容");
   if (kind === "expense" && !(Number(data.amount) > 0)) return toast("請填金額");
   if (kind === "shoot" && !data.topic.trim()) return toast("請填主題");
@@ -241,7 +246,7 @@ document.addEventListener("click", async (ev) => {
   if (t.dataset.toggle) {
     ev.stopPropagation();
     const n = d.notes.find((x) => x.id === t.dataset.toggle);
-    try { await ladysApi("save", { kind: "note", data: { id: n.id, content: n.ladys_content, kind: n.ladys_kind, owner: n.ladys_owner, done: !n.ladys_done } }); await reload(); } catch (e) { toast("更新失敗"); }
+    try { await ladysApi("save", { kind: "note", data: { id: n.id, content: n.ladys_content, kind: n.ladys_kind, owner: n.ladys_owner, done: n.ladys_kind === "daily" ? n.ladys_done_date !== d.today : !n.ladys_done } }); await reload(); } catch (e) { toast("更新失敗"); }
     return;
   }
   if (t.dataset.recv) {
@@ -317,7 +322,8 @@ function ladysMockApi(action, extra) {
         { id: id(), ladys_date: today, ladys_child: "younger", ladys_content: "魚油", ladys_source: "ai" },
         { id: id(), ladys_date: addDaysYmd(today, -1), ladys_child: "elder", ladys_content: "魚油", ladys_source: "manual" }],
       notes: [{ id: id(), ladys_content: "利用半年把債務還清", ladys_kind: "goal", ladys_owner: "both", ladys_done: false },
-        { id: id(), ladys_content: "準備戶口名簿、401 報表、國泰存摺", ladys_kind: "todo", ladys_owner: "both", ladys_done: false }] };
+        { id: id(), ladys_content: "準備戶口名簿、401 報表、國泰存摺", ladys_kind: "todo", ladys_owner: "both", ladys_done: false },
+        { id: id(), ladys_content: "喝 2000cc 水", ladys_kind: "daily", ladys_owner: "both", ladys_done: false, ladys_done_date: null }] };
   })());
   const key = { event: "events", expense: "expenses", note: "notes", life: "life", receivable: "receivables", shoot: "shoots", kid: "kids" };
   if (action === "load") {
@@ -337,7 +343,7 @@ function ladysMockApi(action, extra) {
     else if (extra.kind === "shoot") row = { ladys_date: b.date || null, ladys_time: b.time, ladys_owner: b.owner, ladys_topic: b.topic, ladys_content: b.content, ladys_prep: b.prep, ladys_status: b.date && b.status === "腳本完成" ? "待拍攝" : b.status, ladys_next_step: b.next_step };
     else if (extra.kind === "kid") row = { ladys_date: b.date, ladys_child: b.child, ladys_content: b.content, ladys_source: "manual" };
     else if (extra.kind === "receivable") row = { ladys_party: b.party, ladys_amount: Math.round(+b.amount), ladys_owner: b.owner, ladys_status: "open", ladys_created_at: new Date().toISOString() };
-    else row = { ladys_content: b.content, ladys_kind: b.kind, ladys_owner: b.owner, ladys_done: b.done };
+    else row = { ladys_content: b.content, ladys_kind: b.kind, ladys_owner: b.owner, ladys_done: b.kind === "daily" ? false : b.done, ladys_done_date: b.kind === "daily" && b.done ? db.today : null };
     if (extra.kind === "event") { db.events = db.events.filter((x) => x.id !== b.id || !b.yearly); db.yearly = db.yearly.filter((x) => x.id !== b.id || b.yearly); }
     const list = extra.kind === "event" && b.yearly ? db.yearly : db[key[extra.kind]], i = list.findIndex((x) => x.id === b.id);
     if (i >= 0) Object.assign(list[i], row); else list.push({ id: b.id || crypto.randomUUID(), ...row });
