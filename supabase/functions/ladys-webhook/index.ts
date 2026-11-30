@@ -169,7 +169,7 @@ function ladysCmdHelp() {
     "問 + 問題:用資料庫與 GitHub 紀錄給建議",
     "work + 內容:派工給行銷 / 剪片 / 教練 agent",
     "【自動】",
-    "07:30 早安卡 + 語音・23:00 整理當天對話",
+    "07:30 早安卡 + 語音 + 英文單字・23:00 整理當天對話 + 運動 + 明天單字",
     "平常聊天會自動整理成行程、帳、待辦、小孩每日",
   ], { view: "settings", label: "設定" });
 }
@@ -241,6 +241,16 @@ async function ladysHandle(ev: any, settings: any) {
       if (puid !== LADYS_OWNER_UID) return;
       const r = await ladysHandleAgentAssign(data);
       if (r) await ladysReply(ev.replyToken, [{ type: "text", text: r }]);
+      return;
+    }
+    // 英文單字卡「🔊 發音」:reply 語音(免費)
+    if (data.startsWith("ladys_word=")) {
+      const id = data.slice(11);
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+      const [w] = await ladysSelect("ladys_words", `id=eq.${id}&select=ladys_word,ladys_zh,ladys_audio_url,ladys_audio_ms`);
+      await ladysReply(ev.replyToken, [w?.ladys_audio_url
+        ? { type: "audio", originalContentUrl: w.ladys_audio_url, duration: Math.max(1000, Number(w.ladys_audio_ms) || 3000) }
+        : { type: "text", text: w ? `${w.ladys_word}(${w.ladys_zh})的發音檔沒做成功 🙏` : "找不到這個單字了 🤔" }]);
       return;
     }
     if (data.startsWith("ladys_rx=")) {

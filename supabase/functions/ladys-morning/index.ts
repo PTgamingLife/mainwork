@@ -3,6 +3,7 @@
 // 推「今天 + 明天」行程(含每年重複的紀念日)與紀念日倒數到綁定群組;今天沒行程時依設定推「今天沒有安排」。
 // 經期預測提醒不進群組,改用一對一私訊(依設定:老婆 / 兩人 / 關閉)。
 // 每日待辦(ladys_notes kind=daily)放在卡片【🔁 今日待辦】並進 AI 講稿。
+// 英文單字卡(_shared/ladys-words.ts):跟昨晚同一組,附在同一次 push。
 // AI 講稿(開場一句 + 今日重點 + 鼓勵)與卡通感語音見 _shared/ladys-voice.ts;AI 或語音失敗就退回原本的卡片。
 
 import {
@@ -14,6 +15,7 @@ import {
   ladysAnniversaryReminders, ladysDaysBetween, ladysExpandYearly, ladysLoadPeriodStats, ladysYearlyEvents,
 } from "../_shared/ladys-life.ts";
 import { type LadysScript, ladysMorningScript, ladysMorningVoice } from "../_shared/ladys-voice.ts";
+import { ladysWordsCarousel, ladysWordsFor } from "../_shared/ladys-words.ts";
 
 const LADYS_GREETING: Record<string, string> = {
   butler: "早安 ☀️ 今天也要好好照顧自己喔",
@@ -42,12 +44,17 @@ async function ladysPeriodRemind(settings: any, today: string): Promise<number> 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return ladysJson({ error: "METHOD" }, 405);
   if (!(await ladysCheckCronKey(req))) return ladysJson({ error: "UNAUTHORIZED" }, 401);
-  let runDate = ladysTodayTaipei(), dryRun = false;
-  try { const b = await req.json(); dryRun = b?.dry_run === true; if (/^\d{4}-\d{2}-\d{2}$/.test(b?.run_date ?? "")) runDate = b.run_date; } catch { /* 用今天 */ }
+  let runDate = ladysTodayTaipei(), dryRun = false, wordsOnly = false;
+  try { const b = await req.json(); dryRun = b?.dry_run === true; wordsOnly = b?.words === true; if (/^\d{4}-\d{2}-\d{2}$/.test(b?.run_date ?? "")) runDate = b.run_date; } catch { /* 用今天 */ }
 
   // 測試:只產講稿與語音、回傳結果,不推播、不記執行紀錄
   if (dryRun) {
     try {
+      if (wordsOnly) {
+        const t0 = Date.now();
+        const rows = await ladysWordsFor(runDate);
+        return ladysJson({ ok: true, words: rows, build_ms: Date.now() - t0, card: ladysWordsCarousel(rows) });
+      }
       const evs = await ladysEventsBetween(runDate, ladysAddDays(runDate, 2));
       const script = await ladysMorningScript([`【今天 ${ladysDayLabel(runDate)}】`, ...evs.map(ladysEventLine)].join("\n") || "(今天沒有安排)");
       const t0 = Date.now();
@@ -61,6 +68,9 @@ Deno.serve(async (req) => {
   try {
     const settings = await ladysSettings();
     if (!settings.ladys_group_id) throw new Error("NO_GROUP");
+    // 單字卡先開始做(通常昨晚已產好,只是讀取);失敗就不附
+    const wordsP = ladysWordsFor(runDate).then(ladysWordsCarousel)
+      .catch((e) => { console.error("ladys morning words", e instanceof Error ? e.message : e); return null; });
     const tomorrow = ladysAddDays(runDate, 1);
     const yearly = await ladysYearlyEvents();
     const byDay = ladysGroupByDay([
@@ -106,15 +116,17 @@ Deno.serve(async (req) => {
     if (script?.say && settings.ladys_morning_voice !== false) {
       try { voice = await ladysMorningVoice(script.say); } catch (e) { voiceErr = String(e instanceof Error ? e.message : e).slice(0, 160); }
     }
-    try { await ladysPush(settings.ladys_group_id, voice ? [card, voice] : [card]); } catch (e) {
-      if (!voice) throw e;
+    let words = await wordsP;
+    const extras = [...(voice ? [voice] : []), ...(words ? [words] : [])];
+    try { await ladysPush(settings.ladys_group_id, [card, ...extras]); } catch (e) {
+      if (!extras.length) throw e;
       voiceErr = `PUSH:${String(e instanceof Error ? e.message : e).slice(0, 120)}`;
-      voice = null;
+      voice = null; words = null;
       await ladysPush(settings.ladys_group_id, [card]);
     }
     if (aiErr || voiceErr) console.error("ladys morning voice", aiErr, voiceErr);
     await ladysFinishRun(runId, "done", { today: todayList.length, tomorrow: tomorrowList.length, anniv: annivLines.length, daily: daily.length, periodSent,
-      voice: !!voice, voice_ms: voice?.duration ?? 0, ai_error: aiErr || undefined, voice_error: voiceErr || undefined });
+      voice: !!voice, words: !!words, voice_ms: voice?.duration ?? 0, ai_error: aiErr || undefined, voice_error: voiceErr || undefined });
     return ladysJson({ ok: true, today: todayList.length, tomorrow: tomorrowList.length });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
