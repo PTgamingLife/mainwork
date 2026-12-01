@@ -3,6 +3,7 @@
 // 推「今天 + 明天」行程(含每年重複的紀念日)與紀念日倒數到綁定群組;今天沒行程時依設定推「今天沒有安排」。
 // 經期預測提醒不進群組,改用一對一私訊(依設定:老婆 / 兩人 / 關閉)。
 // 每日待辦(ladys_notes kind=daily)放在卡片【🔁 今日待辦】並進 AI 講稿。
+// 家庭記憶(_shared/ladys-memory.ts)只當講稿背景。
 // 英文單字卡(_shared/ladys-words.ts):跟昨晚同一組,附在同一次 push。
 // AI 講稿(開場一句 + 今日重點 + 鼓勵)與卡通感語音見 _shared/ladys-voice.ts;AI 或語音失敗就退回原本的卡片。
 
@@ -16,6 +17,7 @@ import {
 } from "../_shared/ladys-life.ts";
 import { type LadysScript, ladysMorningScript, ladysMorningVoice } from "../_shared/ladys-voice.ts";
 import { ladysWordsCarousel, ladysWordsFor } from "../_shared/ladys-words.ts";
+import { ladysMemRecall } from "../_shared/ladys-memory.ts";
 
 const LADYS_GREETING: Record<string, string> = {
   butler: "早安 ☀️ 今天也要好好照顧自己喔",
@@ -102,7 +104,9 @@ Deno.serve(async (req) => {
     let script: LadysScript | null = null, aiErr = "";
     try {
       const todos = await ladysSelect("ladys_notes", "ladys_deleted=eq.false&ladys_done=eq.false&ladys_kind=eq.todo&order=ladys_created_at.desc&limit=10&select=ladys_content");
-      script = await ladysMorningScript([...schedule, "【未完成待辦】", ...(todos.length ? todos.map((t: any) => `・${t.ladys_content}`) : ["(無)"])].join("\n"));
+      const mem = await ladysMemRecall(settings).catch(() => []);
+      script = await ladysMorningScript([...schedule, "【未完成待辦】", ...(todos.length ? todos.map((t: any) => `・${t.ladys_content}`) : ["(無)"]),
+        ...(mem.length ? ["【家庭記憶(背景,只在跟今天行程有關時才提)】", ...mem.slice(0, 60)] : [])].join("\n"));
     } catch (e) { aiErr = String(e instanceof Error ? e.message : e).slice(0, 160); }
     const lines = [
       script?.headline || (LADYS_GREETING[settings.ladys_persona] ?? LADYS_GREETING.butler),
