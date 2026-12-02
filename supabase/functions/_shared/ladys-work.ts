@@ -6,6 +6,7 @@ import {
   LADYS_C, ladysDayLabel, ladysDeleteWhere, ladysHm, ladysInsert, ladysSelect, ladysTodayTaipei, ladysUpdate,
 } from "./ladys.ts";
 import { ladysGcalSweep } from "./ladys-gcal.ts";
+import { ladysMemExtract } from "./ladys-memory.ts";
 
 const LADYS_WORK_MODEL = "claude-haiku-5-5";
 const LADYS_WORK_PER_CARD = 10;
@@ -116,7 +117,10 @@ export async function ladysWorkProcess(settings: any): Promise<{ detail: any; ca
   const saved = rows.length ? await ladysInsert("ladys_pending", rows) : [];
   // 工作群原文整理完立刻刪除(AI 失敗時不會走到這裡,原文留到下次)
   await ladysDeleteWhere("ladys_messages", `id=in.(${msgs.map((m: any) => m.id).join(",")})`);
-  return { detail: { work: msgs.length, pending: saved.length }, cards: ladysWorkCards(saved) };
+  // 工作群裡值得長期記住的事:一律先發確認卡
+  const mem = await ladysMemExtract(transcript, settings, { work: true })
+    .catch((e) => { console.error("ladys work mem", e instanceof Error ? e.message : e); return { saved: 0, pending: 0, cards: [] as unknown[] }; });
+  return { detail: { work: msgs.length, pending: saved.length, mem: mem.pending }, cards: [...ladysWorkCards(saved), ...mem.cards] };
 }
 
 function pendingLine(p: any): string {

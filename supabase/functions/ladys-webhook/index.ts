@@ -17,6 +17,7 @@ import { ladysHandleAgentAssign, ladysIsWorkCmd, ladysWorkCommand } from "../_sh
 import { ladysAskCommand, ladysIsAskCmd } from "../_shared/ladys-advice.ts";
 import { ladysIsRecordMsg, ladysIsShortVoice, ladysRecordPrecheck, ladysRecordProcess } from "../_shared/ladys-record.ts";
 import { ladysExecCommand, ladysHandleExecPostback, ladysIsExecCmd } from "../_shared/ladys-recexec.ts";
+import { ladysHandleMemPostback, ladysIsMemAsk, ladysMemAsk, ladysMemCommand } from "../_shared/ladys-memory.ts";
 
 // 「拍片主題 xxx」:存成一筆還沒排日期的拍片主題(狀態「構想」,誰傳的就算誰的);內文由剪片 agent 與使用者討論,LadyS 不寫
 async function ladysCmdShootTopic(text: string, uid: string) {
@@ -150,6 +151,20 @@ async function ladysCmdNotes(goal: boolean) {
     : ladysCard("未完成待辦", lines.length ? lines : ["全部完成了 ✨"], { view: "todos" });
 }
 
+// 記憶相關指令;有處理回 true
+async function ladysMemReply(token: string, text: string, settings: any): Promise<boolean> {
+  let msgs: unknown[] | null = null;
+  try {
+    msgs = ladysIsMemAsk(text) ? await ladysMemAsk(text, settings) : await ladysMemCommand(text, settings);
+  } catch (e) {
+    console.error("ladys mem cmd", e instanceof Error ? e.message : e);
+    if (ladysIsMemAsk(text)) msgs = [{ type: "text", text: "想的時候出了點問題,請稍後再問一次 🙏" }];
+  }
+  if (!msgs) return false;
+  await ladysReply(token, msgs);
+  return true;
+}
+
 // 「指令集」:列出所有指令(新增指令時記得同步這裡)
 function ladysCmdHelp() {
   return ladysCard("📖 LadyS 指令集", [
@@ -158,6 +173,9 @@ function ladysCmdHelp() {
     "【群組 · 記錄】",
     "貨款 王小明 3000(可換行一次多筆)",
     "拍片主題 xxx",
+    "【群組 · 記憶】",
+    "秘書 + 問題:用記住的事回答(例:秘書 老婆鞋子尺寸?)",
+    "記憶清單・記憶主題 A B・忘記 主題 編號",
     "更新行事曆:馬上整理到目前的對話",
     "傳錄音(10 分鐘內):記待辦、行程、支出、應收",
     "【長按訊息 → 回覆】",
@@ -258,7 +276,8 @@ async function ladysHandle(ev: any, settings: any) {
       if (r) await ladysReply(ev.replyToken, [{ type: "text", text: r }]);
       return;
     }
-    const msg = (await ladysHandleDeletePostback(data)) ?? (await ladysHandleNotePostback(data)) ?? (await ladysHandleWorkPostback(data));
+    const msg = (await ladysHandleDeletePostback(data)) ?? (await ladysHandleNotePostback(data)) ?? (await ladysHandleWorkPostback(data))
+      ?? (await ladysHandleMemPostback(data));
     if (msg) await ladysReply(ev.replyToken, [{ type: "text", text: msg }]);
     return;
   }
@@ -323,6 +342,8 @@ async function ladysHandle(ev: any, settings: any) {
     }
 
     if (uid) await ladysEnsureMember(gid, uid);
+    // 長期記憶:「秘書 + 問題」用記憶回答;記憶清單 / 記憶主題 a b / 忘記 主題 N
+    if (await ladysMemReply(ev.replyToken, text, settings)) return;
     if (/^拍片主題/.test(text)) {
       await ladysReply(ev.replyToken, [await ladysCmdShootTopic(text, uid)]);
       return;
@@ -385,6 +406,8 @@ async function ladysHandle(ev: any, settings: any) {
     await ladysReply(ev.replyToken, msgs);
     return;
   }
+  // 一對一聊天室:記憶指令(帳號擁有者與成員)
+  if (src.type === "user" && uid && (uid === LADYS_OWNER_UID || await ladysIsMember(uid)) && await ladysMemReply(ev.replyToken, text, settings)) return;
   // 一對一聊天室:只回應帳號擁有者與成員(你、老婆)的指令,其他人一律不理
   if (src.type === "user" && uid && /^拍片主題/.test(text) && (uid === LADYS_OWNER_UID || await ladysIsMember(uid))) {
     await ladysReply(ev.replyToken, [await ladysCmdShootTopic(text, uid)]);

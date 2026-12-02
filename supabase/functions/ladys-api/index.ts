@@ -8,6 +8,7 @@ import {
 } from "../_shared/ladys.ts";
 import { ladysGcalSweep } from "../_shared/ladys-gcal.ts";
 import { ladysPeriodStats } from "../_shared/ladys-life.ts";
+import { LADYS_MEM_LEN, ladysMemSecret, ladysMemTrim } from "../_shared/ladys-memory.ts";
 
 // LIFF 所在的 LINE Login 頻道(LadyS)。頻道 ID 是公開資訊,寫死避免 audience 設錯。
 const LADYS_LIFF_CHANNEL_ID = "2012319360";
@@ -46,7 +47,7 @@ async function ladysVerify(idToken: string): Promise<string> {
 
 async function ladysLoad(uid: string) {
   const today = ladysTodayTaipei();
-  const [settings, members, events, yearly, expenses, notes, life, receivables, shoots, kids] = await Promise.all([
+  const [settings, members, events, yearly, expenses, notes, life, receivables, shoots, kids, memories] = await Promise.all([
     ladysSettings(),
     ladysSelect("ladys_members", "select=ladys_line_uid,ladys_name,ladys_emoji,ladys_role&order=ladys_created_at.asc"),
     ladysSelect("ladys_events", `ladys_deleted=eq.false&ladys_start_at=gte.${encodeURIComponent(ladysDayStartIso(ladysAddDays(today, -62)))}` +
@@ -66,6 +67,7 @@ async function ladysLoad(uid: string) {
       "ladys_brief,ladys_script,ladys_assets_url,ladys_final_url,ladys_updated_by,ladys_created_at"),
     ladysSelect("ladys_kid_logs", `ladys_deleted=eq.false&ladys_date=gte.${ladysAddDays(today, -30)}&order=ladys_date.desc,ladys_created_at.asc&limit=500` +
       "&select=id,ladys_date,ladys_child,ladys_content,ladys_source"),
+    ladysSelect("ladys_memories", "ladys_deleted=eq.false&order=ladys_created_at.asc&limit=500&select=id,ladys_topic,ladys_content,ladys_status,ladys_source,ladys_created_at"),
   ]);
   delete settings.ladys_group_id;
   const workIds: string[] = Array.isArray(settings.ladys_work_group_ids) ? settings.ladys_work_group_ids : [];
@@ -75,7 +77,7 @@ async function ladysLoad(uid: string) {
     catch { return { id, name: "工作群(名稱讀取失敗)" }; }
   }));
   const gcalReady = !!Deno.env.get("LADYS_GOOGLE_CREDENTIALS_JSON");
-  return { me: uid, today, settings, gcalReady, workGroups, members, events, yearly, expenses, receivables, shoots, kids, notes, life, period: ladysPeriodStats(life) };
+  return { me: uid, today, settings, gcalReady, workGroups, members, events, yearly, expenses, receivables, shoots, kids, memories, notes, life, period: ladysPeriodStats(life) };
 }
 
 function ladysEventRow(b: any) {
@@ -160,6 +162,13 @@ function ladysKidRow(b: any) {
   return { ladys_date: b.date, ladys_child: b.child, ladys_content: str(b.content, 120) || bad("BAD_CONTENT") };
 }
 
+// 長期記憶(老公 / 老婆 / 兩個自訂主題);LIFF 新增、修改或把「待確認」按成記住,一律存成 active
+function ladysMemoryRow(b: any) {
+  const content = str(b.content, LADYS_MEM_LEN) || bad("BAD_CONTENT");
+  if (ladysMemSecret(content)) bad("SECRET");
+  return { ladys_topic: str(b.topic, 8) || bad("BAD_TOPIC"), ladys_content: content, ladys_status: "active" };
+}
+
 const TABLES: Record<string, [string, (b: any) => Record<string, unknown>]> = {
   event: ["ladys_events", ladysEventRow],
   expense: ["ladys_expenses", ladysExpenseRow],
@@ -168,6 +177,7 @@ const TABLES: Record<string, [string, (b: any) => Record<string, unknown>]> = {
   receivable: ["ladys_receivables", ladysReceivableRow],
   shoot: ["ladys_shoots", ladysShootRow],
   kid: ["ladys_kid_logs", ladysKidRow],
+  memory: ["ladys_memories", ladysMemoryRow],
 };
 
 async function ladysSave(kind: string, b: any) {
@@ -212,6 +222,11 @@ async function ladysSaveSettings(b: any) {
     if (Number.isInteger(n) && n >= 0 && n <= 14) patch.ladys_period_remind_days = n;
   }
   if (["wife", "both", "off"].includes(b.period_remind_to)) patch.ladys_period_remind_to = b.period_remind_to;
+  if (Array.isArray(b.mem_topics)) {
+    const t = b.mem_topics.map((x: unknown) => str(x, 8)).slice(0, 2);
+    if (t.length !== 2 || t.some((x: string) => !x || x === "老公" || x === "老婆") || t[0] === t[1]) bad("BAD_TOPICS");
+    patch.ladys_mem_topics = t;
+  }
   for (const k of ["push_empty", "extract_events", "extract_expenses", "extract_notes", "gcal_enabled", "workout_enabled", "shoot_enabled", "morning_voice"]) {
     if (typeof b[k] === "boolean") patch[`ladys_${k}`] = b[k];
   }
@@ -264,6 +279,7 @@ Deno.serve(async (req) => {
     if (a === "load") return json(await ladysLoad(uid));
     if (a === "save") {
       const row = await ladysSave(body.kind, body.data ?? {});
+      if (body.kind === "memory" && row?.ladys_topic) await ladysMemTrim(row.ladys_topic);
       return json({ ok: true, row, gcal: body.kind === "event" ? await ladysGcalSafe() : null });
     }
     if (a === "delete") {

@@ -44,7 +44,7 @@ function viewFromUrl() {
 async function ladysBoot() {
   const v = viewFromUrl();
   if (v === "settings") ladysS.view = "settings";
-  else if (["calendar", "list", "money", "goals", "todos", "life", "shoot"].includes(v)) ladysS.view = v;
+  else if (["calendar", "list", "money", "goals", "todos", "life", "shoot", "memory"].includes(v)) ladysS.view = v;
   try {
     if (!LADYS_MOCK) {
       await new Promise((ok, ng) => { const s = document.createElement("script"); s.src = "https://static.line-scdn.net/liff/edge/2/sdk.js"; s.onload = ok; s.onerror = ng; document.head.appendChild(s); });
@@ -65,9 +65,9 @@ function render() {
   if (!ladysS.month) { ladysS.month = d.today.slice(0, 7); ladysS.sel = d.today; ladysS.moneyMonth = d.today.slice(0, 7); ladysS.moneyYear = Number(d.today.slice(0, 4)); }
   document.querySelectorAll("#ladysNav button").forEach((b) => b.classList.toggle("on", b.dataset.view === ladysS.view));
   $("ladysFab").style.display = ladysS.view === "settings" ? "none" : "block";
-  const titles = { calendar: "行事曆", list: "行程列表", money: "記帳", goals: "目標", todos: "待辦", life: "生活紀錄", shoot: "拍片", settings: "設定" };
+  const titles = { calendar: "行事曆", list: "行程列表", money: "記帳", goals: "目標", todos: "待辦", life: "生活紀錄", shoot: "拍片", memory: "🧠 記憶", settings: "設定" };
   $("ladysTitle").innerHTML = `${titles[ladysS.view]}<small>LadyS 生活秘書</small>`;
-  const fn = { calendar: viewCalendar, list: viewList, money: viewMoney, goals: () => viewNotes("goal"), todos: () => (ladysS.todoTab === "kid" ? viewKids() : todoTabs() + viewNotes("todo")), life: viewLife, shoot: viewShoot, settings: viewSettings }[ladysS.view];
+  const fn = { calendar: viewCalendar, list: viewList, money: viewMoney, goals: () => viewNotes("goal"), todos: () => (ladysS.todoTab === "kid" ? viewKids() : todoTabs() + viewNotes("todo")), life: viewLife, shoot: viewShoot, memory: viewMemory, settings: viewSettings }[ladysS.view];
   $("ladysMain").innerHTML = fn();
 }
 
@@ -145,6 +145,7 @@ function viewSettings() {
     ${sw("morning_voice", "🔊 早安卡片附語音")}
     ${sw("workout_enabled", "🏃 每天推運動提醒")}
     ${sw("push_empty", "今天沒行程也推「今天沒有安排」")}</div>
+    <div class="ladys-sec">🧠 長期記憶</div><div class="ladys-card"><button class="ladys-btn" style="width:100%" data-goview="memory">打開記憶頁(${(ladysS.data.memories || []).filter((m) => m.ladys_status === "active").length} 條)</button></div>
     <div class="ladys-sec">晚上要整理哪些</div><div class="ladys-card">${sw("extract_events", "📅 行事曆")}${sw("extract_expenses", "💰 收入與支出")}${sw("extract_notes", "🎯 目標與 ☑️ 待辦")}</div>
     <div class="ladys-sec">Google 日曆同步</div><div class="ladys-card">
     ${ladysS.data.gcalReady ? "" : '<div class="s" style="color:var(--ladys-danger);font-size:12px;margin-bottom:6px">尚未設定 Google 授權,開啟也不會同步</div>'}
@@ -191,6 +192,8 @@ function openSheet(kind, row) {
     html = shootSheet(row, isNew);
   } else if (kind === "kid") {
     html = kidSheet(row, isNew, d.today);
+  } else if (kind === "memory") {
+    html = memSheet(row, isNew);
   } else if (kind === "receivable") {
     html = receivableSheet(row, isNew);
   } else if (kind === "expense") {
@@ -215,6 +218,7 @@ async function saveSheet() {
   if (kind === "event") data = { id, title: v("fTitle"), date: v("fDate"), time: v("fTime"), end_time: v("fEnd"), location: v("fLoc"), note: v("fNote"), owner: segVal("owner"), yearly: $("fYearly").checked };
   else if (kind === "life") data = { id, date: v("fDate"), kind: segVal("lkind"), content: v("fContent"), owner: segVal("owner") };
   else if (kind === "kid") data = { id, date: v("fDate"), child: segVal("child"), content: v("fContent") };
+  else if (kind === "memory") data = { id, topic: segVal("memtopic"), content: v("fContent") };
   else if (kind === "shoot") data = { id, topic: v("fTopic"), date: v("fDate"), time: v("fTime"), owner: segVal("owner"), content: v("fContent"), prep: v("fPrep"), status: v("fStatus"), next_step: v("fNext") };
   else if (kind === "receivable") data = { id, party: v("fParty"), amount: v("fAmount"), owner: segVal("owner") };
   else if (kind === "expense") data = { id, amount: v("fAmount"), date: v("fDate"), category: v("fCat"), note: v("fNote"), payer: segVal("owner"), flow: v("fFlow") };
@@ -224,7 +228,7 @@ async function saveSheet() {
   if (kind === "shoot" && !data.topic.trim()) return toast("請填主題");
   if (kind === "receivable" && !data.party.trim()) return toast("請填對象");
   if (kind === "receivable" && !(Number(data.amount) > 0)) return toast("請填金額");
-  if ((kind === "note" || kind === "kid") && !data.content.trim()) return toast("請填內容");
+  if ((kind === "note" || kind === "kid" || kind === "memory") && !data.content.trim()) return toast("請填內容");
   if (kind === "life" && !data.content.trim() && !data.kind.startsWith("period")) return toast("請填內容");
   try { await ladysApi("save", { kind, data }); closeSheet(); await reload(); toast("已儲存"); } catch (e) { toast("儲存失敗:" + e.message); }
 }
@@ -235,7 +239,9 @@ document.addEventListener("click", async (ev) => {
   const d = ladysS.data;
   if (t.closest("#ladysNav")) { ladysS.view = t.dataset.view; render(); window.scrollTo(0, 0); return; }
   if (t.id === "ladysGear") { ladysS.view = "settings"; render(); return; }
-  if (t.id === "ladysFab") return openSheet(ladysS.view === "money" && ladysS.moneyTab === "recv" ? "receivable" : ladysS.view === "todos" && ladysS.todoTab === "kid" ? "kid" : { calendar: "event", list: "event", money: "expense", life: "life", shoot: "shoot" }[ladysS.view] || "note");
+  if (t.dataset.goview) { ladysS.view = t.dataset.goview; render(); window.scrollTo(0, 0); return; }
+  if (await memClick(t, ev)) return;
+  if (t.id === "ladysFab") return openSheet(ladysS.view === "money" && ladysS.moneyTab === "recv" ? "receivable" : ladysS.view === "todos" && ladysS.todoTab === "kid" ? "kid" : { calendar: "event", list: "event", money: "expense", life: "life", shoot: "shoot", memory: "memory" }[ladysS.view] || "note");
   if (t.dataset.filter) { ladysS.filter = t.dataset.filter; render(); return; }
   if (t.dataset.month) { ladysS.month = addMonths(ladysS.month, +t.dataset.month); render(); return; }
   if (t.dataset.ttab) { ladysS.todoTab = t.dataset.ttab; render(); return; }
@@ -257,7 +263,7 @@ document.addEventListener("click", async (ev) => {
     return;
   }
   if (t.dataset.edit) {
-    const list = { event: [...d.events, ...d.yearly], expense: d.expenses, receivable: d.receivables, shoot: d.shoots, note: d.notes, life: d.life, kid: d.kids || [] }[t.dataset.edit];
+    const list = { event: [...d.events, ...d.yearly], expense: d.expenses, receivable: d.receivables, shoot: d.shoots, note: d.notes, life: d.life, kid: d.kids || [], memory: d.memories || [] }[t.dataset.edit];
     return openSheet(t.dataset.edit, list.find((x) => x.id === t.dataset.id));
   }
   if (t.closest("[data-seg]")) { t.parentElement.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === t)); return; }
@@ -299,7 +305,7 @@ function ladysMockApi(action, extra) {
   const db = (ladysMockApi.db ||= (() => {
     const today = ymdOf(new Date().toISOString()), at = (n, hm) => new Date(new Date(today + "T" + (hm || "00:00") + ":00+08:00").getTime() + n * 864e5).toISOString();
     const id = () => crypto.randomUUID();
-    return { me: "Umock", today, settings: { ladys_persona: "butler", ladys_persona_custom: "", ladys_morning_time: "07:30", ladys_nightly_time: "23:00", ladys_workout_time: "18:00", ladys_workout_enabled: true, ladys_morning_voice: true, ladys_shoot_enabled: true, ladys_shoot_time: "09:00", ladys_shoot_dir_husband: "LINE 個人 AI 秘書設定與教學", ladys_shoot_dir_wife: "銅鑼浴", ladys_push_empty: true, ladys_extract_events: true, ladys_extract_expenses: true, ladys_extract_notes: true, ladys_gcal_enabled: false, ladys_gcal_calendar_id: null, ladys_anniv_remind_days: [7, 0], ladys_period_remind_days: 2, ladys_period_remind_to: "both" }, gcalReady: false,
+    return { me: "Umock", today, settings: { ladys_persona: "butler", ladys_persona_custom: "", ladys_morning_time: "07:30", ladys_nightly_time: "23:00", ladys_workout_time: "18:00", ladys_workout_enabled: true, ladys_morning_voice: true, ladys_mem_topics: ["小孩", "工作"], ladys_shoot_enabled: true, ladys_shoot_time: "09:00", ladys_shoot_dir_husband: "LINE 個人 AI 秘書設定與教學", ladys_shoot_dir_wife: "銅鑼浴", ladys_push_empty: true, ladys_extract_events: true, ladys_extract_expenses: true, ladys_extract_notes: true, ladys_gcal_enabled: false, ladys_gcal_calendar_id: null, ladys_anniv_remind_days: [7, 0], ladys_period_remind_days: 2, ladys_period_remind_to: "both" }, gcalReady: false,
       workGroups: [{ id: "C" + "c".repeat(32), name: "某某公司專案群" }],
       yearly: [{ id: id(), ladys_title: "結婚紀念日", ladys_start_at: "2020-07-02T16:00:00.000Z", ladys_end_at: null, ladys_all_day: true, ladys_owner: "both", ladys_location: "", ladys_recur: "yearly" }],
       life: [{ id: id(), ladys_date: addDaysYmd(today, -3), ladys_kind: "period_start", ladys_content: "經期開始", ladys_owner: "wife" },
@@ -323,9 +329,12 @@ function ladysMockApi(action, extra) {
         { id: id(), ladys_date: addDaysYmd(today, -1), ladys_child: "elder", ladys_content: "魚油", ladys_source: "manual" }],
       notes: [{ id: id(), ladys_content: "利用半年把債務還清", ladys_kind: "goal", ladys_owner: "both", ladys_done: false },
         { id: id(), ladys_content: "準備戶口名簿、401 報表、國泰存摺", ladys_kind: "todo", ladys_owner: "both", ladys_done: false },
-        { id: id(), ladys_content: "喝 2000cc 水", ladys_kind: "daily", ladys_owner: "both", ladys_done: false, ladys_done_date: null }] };
+        { id: id(), ladys_content: "喝 2000cc 水", ladys_kind: "daily", ladys_owner: "both", ladys_done: false, ladys_done_date: null }],
+      memories: [{ id: id(), ladys_topic: "老婆", ladys_content: "老婆對蝦子過敏", ladys_status: "active", ladys_source: "ai" },
+        { id: id(), ladys_topic: "小孩", ladys_content: "哥哥鞋子穿 19 號", ladys_status: "active", ladys_source: "ai" },
+        { id: id(), ladys_topic: "老公", ladys_content: "老公每週三晚上打羽球", ladys_status: "pending", ladys_source: "ai" }] };
   })());
-  const key = { event: "events", expense: "expenses", note: "notes", life: "life", receivable: "receivables", shoot: "shoots", kid: "kids" };
+  const key = { event: "events", expense: "expenses", note: "notes", life: "life", receivable: "receivables", shoot: "shoots", kid: "kids", memory: "memories" };
   if (action === "load") {
     const starts = db.life.filter((r) => r.ladys_kind === "period_start").map((r) => r.ladys_date).sort();
     const gaps = starts.slice(1).map((d, i) => daysBetween(starts[i], d)).filter((g) => g >= 15 && g <= 60);
@@ -342,6 +351,7 @@ function ladysMockApi(action, extra) {
     else if (extra.kind === "expense") row = { ladys_date: b.date, ladys_amount: Math.round(+b.amount), ladys_category: b.category, ladys_payer: b.payer, ladys_note: b.note, ladys_flow: b.flow };
     else if (extra.kind === "shoot") row = { ladys_date: b.date || null, ladys_time: b.time, ladys_owner: b.owner, ladys_topic: b.topic, ladys_content: b.content, ladys_prep: b.prep, ladys_status: b.date && b.status === "腳本完成" ? "待拍攝" : b.status, ladys_next_step: b.next_step };
     else if (extra.kind === "kid") row = { ladys_date: b.date, ladys_child: b.child, ladys_content: b.content, ladys_source: "manual" };
+    else if (extra.kind === "memory") row = { ladys_topic: b.topic, ladys_content: b.content, ladys_status: "active", ladys_source: b.id ? (db.memories.find((x) => x.id === b.id)?.ladys_source || "manual") : "manual" };
     else if (extra.kind === "receivable") row = { ladys_party: b.party, ladys_amount: Math.round(+b.amount), ladys_owner: b.owner, ladys_status: "open", ladys_created_at: new Date().toISOString() };
     else row = { ladys_content: b.content, ladys_kind: b.kind, ladys_owner: b.owner, ladys_done: b.kind === "daily" ? false : b.done, ladys_done_date: b.kind === "daily" && b.done ? db.today : null };
     if (extra.kind === "event") { db.events = db.events.filter((x) => x.id !== b.id || !b.yearly); db.yearly = db.yearly.filter((x) => x.id !== b.id || b.yearly); }

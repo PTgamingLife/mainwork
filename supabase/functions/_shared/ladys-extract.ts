@@ -11,6 +11,7 @@ import { ladysGcalSweep } from "./ladys-gcal.ts";
 import { ladysExpandYearly, ladysYearlyEvents } from "./ladys-life.ts";
 import { ladysDeleteConfirmCard } from "./ladys-obsolete.ts";
 import { ladysNoteConfirmCard, ladysQueueEventNotes } from "./ladys-eventnote.ts";
+import { ladysMemExtract, ladysMemRecall } from "./ladys-memory.ts";
 
 const LADYS_MODEL = "claude-haiku-5-5";
 const LADYS_MAX_MESSAGES = 600;
@@ -88,7 +89,7 @@ function ladysSystemPrompt(settings: any, memberDesc: string) {
 - summary:用你的角色語氣寫一句 40 字內的晚安小結,不要列清單。`;
 }
 
-async function ladysExtract(settings: any, members: any[], msgs: any[], existing: any[]) {
+async function ladysExtract(settings: any, members: any[], msgs: any[], existing: any[], memLines: string[] = []) {
   const nameOf = new Map(members.map((m) => [m.ladys_line_uid, `${m.ladys_role === "wife" ? "老婆" : "老公"}(${m.ladys_name})`]));
   const memberDesc = members.map((m) => `${m.ladys_role === "wife" ? "wife=老婆" : "husband=老公"} ${m.ladys_name}`).join(";") || "老公、老婆";
   const transcript = msgs.map((m) => `[#${m.id} ${ladysStamp(m.ladys_sent_at)}] ${nameOf.get(m.ladys_user_uid) ?? "成員"}:${m.ladys_text}`).join("\n");
@@ -100,7 +101,7 @@ async function ladysExtract(settings: any, members: any[], msgs: any[], existing
     model: LADYS_MODEL,
     max_tokens: 16000,
     system: ladysSystemPrompt(settings, memberDesc),
-    messages: [{ role: "user", content: `已存在的行程(未來 60 天,含每年重複的紀念日):\n${existingText}\n\n今天的對話:\n${transcript}` }],
+    messages: [{ role: "user", content: `${memLines.length ? `家庭記憶(背景參考,不用輸出):\n${memLines.join("\n")}\n\n` : ""}已存在的行程(未來 60 天,含每年重複的紀念日):\n${existingText}\n\n今天的對話:\n${transcript}` }],
     output_config: { format: { type: "json_schema", schema: LADYS_SCHEMA } },
   } as any);
   if (res.stop_reason === "refusal") throw new Error("AI_REFUSAL");
@@ -129,7 +130,12 @@ export async function ladysProcessPending(cardTitle: string, hero: LadysHero = "
     ...(await ladysEventsBetween(ladysAddDays(today, -1), ladysAddDays(today, 60))),
     ...ladysExpandYearly(await ladysYearlyEvents(), today, ladysAddDays(today, 367)),
   ];
-  const out = await ladysExtract(settings, members, msgs, existing);
+  // 長期記憶:跟主整理同時跑,失敗不影響整理
+  const who = new Map(members.map((m: any) => [m.ladys_line_uid, m.ladys_role === "wife" ? "老婆" : "老公"]));
+  const memP = ladysMemExtract(msgs.map((m) => `${who.get(m.ladys_user_uid) ?? "成員"}:${m.ladys_text}`).join("\n"), settings)
+    .catch((e) => ({ saved: 0, pending: 0, cards: [] as unknown[], error: String(e instanceof Error ? e.message : e).slice(0, 120) }));
+  const memLines = await ladysMemRecall(settings).catch(() => []);
+  const out = await ladysExtract(settings, members, msgs, existing, memLines);
   const money = Array.isArray(out.money) ? out.money : [], refs = Array.isArray(out.event_refs) ? out.event_refs : [];
   const isIn = (x: any) => ["in", "income", "收入"].includes(String(x?.flow ?? "").trim().toLowerCase());
   out.expenses = money.filter((x: any) => !isIn(x));
@@ -244,9 +250,11 @@ export async function ladysProcessPending(cardTitle: string, hero: LadysHero = "
     ];
     cards.push(ladysCard(cardTitle, lines, { view: "list", label: "查看修改" }, { hero }));
   }
+  const mem = await memP;
+  cards.push(...mem.cards);
   if (obsolete.length) cards.push(ladysDeleteConfirmCard(obsolete));
   let noteItems: any[] = [];
   try { noteItems = await ladysQueueEventNotes(out.event_notes, existing, settings.ladys_group_id); } catch (e) { console.error("ladys event_notes", e instanceof Error ? e.message : e); }
   if (noteItems.length) cards.push(ladysNoteConfirmCard(noteItems));
-  return { status: "done", detail: { messages: msgs.length, events: events.length, shoots: shoots.length, expenses: expenses.length, incomes: incomes.length, receivables: receivables.length, notes: notes.length, life: life.length, kids: kids.length, obsolete: obsolete.length, event_notes: noteItems.length, gcal }, cards };
+  return { status: "done", detail: { messages: msgs.length, events: events.length, shoots: shoots.length, expenses: expenses.length, incomes: incomes.length, receivables: receivables.length, notes: notes.length, life: life.length, kids: kids.length, obsolete: obsolete.length, event_notes: noteItems.length, gcal, mem: { saved: mem.saved, pending: mem.pending, ...("error" in mem ? { error: mem.error } : {}) } }, cards };
 }
