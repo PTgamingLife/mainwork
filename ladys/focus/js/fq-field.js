@@ -126,25 +126,43 @@ export function fqCreateField(canvas, hooks) {
   function drawHero(key, i) {
     const m = f.fq_model, h = FQ_HERO_BY_KEY[key];
     const lv = m.fq_levels[key], tier = fqTierOf(lv);
-    const x = heroX(i), step = f.fq_walking ? f.fq_t * 8 + i : f.fq_t * 2 + i;
-    const bob = f.fq_walking ? Math.abs(Math.sin(step)) * -3 : Math.sin(step) * 1;
+    const x = heroX(i);
+    // 跳著前進:每人節奏錯開;落地壓扁、騰空拉長、身體往右前傾;停下打怪時輕輕彈
+    const walk = f.fq_walking, rate = walk ? 1.6 : 0.9, ph = (f.fq_t * rate + i * 0.37) % 1;
+    const air = Math.sin(Math.PI * ph);
+    const hop = walk ? air * 9 : air * 2.5;
+    const sy = walk ? 1 + air * 0.06 - (ph < 0.12 ? (0.12 - ph) * 0.9 : 0) : 1 + air * 0.02;
+    const sx = 2 - sy;
+    const lean = walk ? 0.1 + Math.sin(Math.PI * 2 * ph) * 0.03 : 0.04;
     const join = f.fq_join.find((j) => j.key === key);
-    ctx.save(); ctx.translate(x, FQ_GROUND + bob);
+    ctx.save(); ctx.translate(x, FQ_GROUND);
     if (join) { // 新主角加入:金光
       ctx.fillStyle = `rgba(227,190,43,${0.5 * (1 - join.t / 2.5)})`;
       ctx.beginPath(); ctx.arc(0, -22, 26 + join.t * 8, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = "rgba(30,30,30,.15)"; ctx.beginPath(); ctx.ellipse(0, 2, 11, 3, 0, 0, Math.PI * 2); ctx.fill();
+    // 影子:跳越高越小越淡
+    ctx.fillStyle = `rgba(30,30,30,${0.18 - air * 0.08})`;
+    ctx.beginPath(); ctx.ellipse(0, 2, 12 - air * 4, 3, 0, 0, Math.PI * 2); ctx.fill();
+    // 落地墨煙:剛落地的 0.3 個循環內,在腳後方散開
+    if (walk && ph < 0.3) {
+      const u = ph / 0.3;
+      ctx.fillStyle = `rgba(90,90,88,${0.35 * (1 - u)})`;
+      [[-8, 0.9], [-13, 0.6], [-4, 0.5]].forEach(([dx, r]) => {
+        ctx.beginPath(); ctx.arc(dx - u * 8, -1 - u * 4, (2 + u * 4) * r + 1, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    ctx.save(); ctx.translate(0, -hop); ctx.rotate(lean); ctx.scale(sx, sy);
     const art = fqArtHero(key, tier);
     if (art) {
       const hh = 52, w = hh * art.width / art.height;
       if (!fqArtHeroExact(key, tier) && tier >= 4) { ctx.strokeStyle = "#E3BE2B"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, -24, 22, f.fq_t, f.fq_t + Math.PI * 1.5); ctx.stroke(); }
-      ctx.drawImage(art, -w / 2, -hh, w, hh);
+      ctx.drawImage(art, -w / 2, -hh + 5, w, hh); // 圖下緣有留白,往下貼地
     } else {
       ctx.fillStyle = h.fq_color; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(0, -26); ctx.lineTo(8, 0); ctx.fill();
       ctx.fillStyle = "#FBF6F0"; ctx.strokeStyle = h.fq_color; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(0, -30, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
+    ctx.restore(); // 名字不跟著跳
     ctx.fillStyle = h.fq_color; ctx.font = "bold 10px serif"; ctx.textAlign = "center";
     ctx.fillText(h.fq_name, 0, 14);
     ctx.fillStyle = "#3A3A38"; ctx.font = "9px serif"; ctx.fillText(`Lv${lv}`, 0, 25);
