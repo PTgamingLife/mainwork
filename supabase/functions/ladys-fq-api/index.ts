@@ -2,11 +2,31 @@
 //   supabase functions deploy ladys-fq-api --no-verify-jwt
 // 每次請求帶 LadyS LIFF ID token → 向 LINE 驗證 → 只放行帳號擁有者與 ladys_members
 // action: load → { state } ;save { state } → { ok }
-import { ladysInsert, ladysSelect } from "../_shared/ladys.ts";
+// 自成一檔(不 import _shared),部署時只需這一個檔案
 
 const LADYS_LIFF_CHANNEL_ID = "2012319360"; // 與 ladys-api 相同
 const LADYS_OWNER_UID = "U55b426b2cefa9787c9c23c97b45963fe"; // 與 ladys-api 相同
 const LADYS_FQ_MAX_BYTES = 100_000;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const sbHeaders = (prefer = "") => ({
+  apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json",
+  ...(prefer ? { Prefer: prefer } : {}),
+});
+
+async function ladysSelect(table: string, query: string): Promise<any[]> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, { headers: sbHeaders() });
+  if (!res.ok) throw new Error(`SB_SELECT_${table}_${res.status}`);
+  return await res.json();
+}
+
+async function ladysUpsertSave(uid: string, state: unknown) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/ladys_fq_saves?on_conflict=ladys_line_uid`, {
+    method: "POST", headers: sbHeaders("resolution=merge-duplicates,return=minimal"),
+    body: JSON.stringify({ ladys_line_uid: uid, ladys_fq_state: state, ladys_fq_updated_at: new Date().toISOString() }),
+  });
+  if (!res.ok) throw new Error(`SB_UPSERT_${res.status}`);
+}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -53,9 +73,7 @@ Deno.serve(async (req) => {
       const s = body.state;
       if (!s || typeof s !== "object" || !s.fq_levels || !Array.isArray(s.fq_unlocked)) return json({ error: "BAD_STATE" }, 400);
       if (JSON.stringify(s).length > LADYS_FQ_MAX_BYTES) return json({ error: "TOO_LARGE" }, 400);
-      await ladysInsert("ladys_fq_saves?on_conflict=ladys_line_uid",
-        { ladys_line_uid: uid, ladys_fq_state: s, ladys_fq_updated_at: new Date().toISOString() },
-        "resolution=merge-duplicates,return=minimal");
+      await ladysUpsertSave(uid, s);
       return json({ ok: true });
     }
     return json({ error: "BAD_ACTION" }, 400);
