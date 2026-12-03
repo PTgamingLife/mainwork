@@ -7,7 +7,7 @@
 import {
   LADYS_LINE_SECRET, ladysAddDays, ladysCard, ladysDayLabel, ladysEventLine, ladysEventsBetween,
   ladysGroupByDay, ladysInsert, ladysJson, ladysLine, ladysPush, ladysReply, ladysSelect,
-  ladysMask, ladysSettings, ladysTodayTaipei, ladysUpdate, LADYS_OWNER_LABEL,
+  ladysMask, ladysSettings, ladysTodayTaipei, ladysUpdate, LADYS_OWNER_LABEL, LADYS_C,
 } from "../_shared/ladys.ts";
 import { ladysProcessPending } from "../_shared/ladys-extract.ts";
 import { ladysExpandYearly, ladysYearlyEvents } from "../_shared/ladys-life.ts";
@@ -165,6 +165,17 @@ async function ladysMemReply(token: string, text: string, settings: any): Promis
   return true;
 }
 
+// 「專注」:夫妻群組回專注試煉入口卡(LIFF 開 ladys/focus/,LINE 登入後雲端存檔)
+const LADYS_FQ_URI = "https://liff.line.me/2012319360-V7Vis4HM/focus/";
+function ladysCmdFocus() {
+  const card = ladysCard("🧘 專注試煉", ["每天最多 3 場、每場 20 分鐘", "專注完成就打倒心魔,主角升級"]) as any;
+  card.contents.footer = {
+    type: "box", layout: "vertical", backgroundColor: LADYS_C.bg,
+    contents: [{ type: "button", style: "primary", color: LADYS_C.husband, action: { type: "uri", label: "開始專注", uri: LADYS_FQ_URI } }],
+  };
+  return card;
+}
+
 // 「指令集」:列出所有指令(新增指令時記得同步這裡)
 function ladysCmdHelp() {
   return ladysCard("📖 LadyS 指令集", [
@@ -173,6 +184,7 @@ function ladysCmdHelp() {
     "【群組 · 記錄】",
     "貨款 王小明 3000(可換行一次多筆)",
     "拍片主題 xxx",
+    "專注:開專注試煉遊戲",
     "【群組 · 記憶】",
     "秘書 + 問題:用記住的事回答(例:秘書 老婆鞋子尺寸?)",
     "記憶清單・記憶主題 A B・忘記 主題 編號",
@@ -346,6 +358,10 @@ async function ladysHandle(ev: any, settings: any) {
     if (await ladysMemReply(ev.replyToken, text, settings)) return;
     if (/^拍片主題/.test(text)) {
       await ladysReply(ev.replyToken, [await ladysCmdShootTopic(text, uid)]);
+      return;
+    }
+    if (text === "專注") {
+      await ladysReply(ev.replyToken, [ladysCmdFocus()]);
       return;
     }
     if (/^貨款/.test(text)) {
