@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=360">
+<title>AI 秘書 Reels 動畫素材</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* 360×640 邏輯尺寸，輸出時 deviceScaleFactor 3 → 1080×1920 */
+:root{
+  --aisec-line:#06C755; --aisec-chatbg:#9DB6DA; --aisec-me:#8DE055; --aisec-ink:#111;
+  --aisec-sub:#8A8F98; --aisec-hd:#F7F8FA;
+  /* 皮可卡片（建置中心規格） */
+  --aisec-card-hd:#E4E8FF; --aisec-card-sun:#FFD98A; --aisec-card-ink:#2B2A4A; --aisec-card-btn:#5866D6;
+  /* 會員中心 LIFF */
+  --aisec-liff-ink:#2B2A4A; --aisec-liff-sub:#6B6A8C; --aisec-liff-main:#7C8CF0; --aisec-liff-deep:#5866D6;
+  --aisec-liff-sun:#FFC53D; --aisec-liff-sun2:#F29A1F; --aisec-liff-linec:#C9CEF2;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:360px;height:640px;overflow:hidden;background:#000;font-family:"Noto Sans TC","WenQuanYi Zen Hei",sans-serif;color:var(--aisec-ink)}
+.aisec-phone{position:relative;width:360px;height:640px;overflow:hidden;background:#fff}
+.aisec-screen{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;overflow:hidden}
+.aisec-status{height:24px;flex:none;align-self:stretch;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:12px;font-weight:700}
+/* LINE 聊天 */
+.aisec-hdr{height:46px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--aisec-hd);border-bottom:1px solid #e3e5e8;font-weight:700;font-size:16px}
+.aisec-hdr i{font-style:normal;font-size:20px;color:#333}
+.aisec-hdr small{font-weight:400;color:var(--aisec-sub);font-size:12px;margin-left:2px}
+.aisec-msgs{flex:1;overflow:hidden;background:var(--aisec-chatbg);padding:12px 10px 16px;display:flex;flex-direction:column;gap:10px}
+.aisec-row{display:flex;gap:7px;align-items:flex-end}
+.aisec-row.me{justify-content:flex-end}
+.aisec-av{flex:none;width:34px;height:34px;border-radius:50%;background:#fff center/cover;align-self:flex-start;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px}
+.aisec-av.pico{background-image:url(../mascot/ai_secretary_mascot_profile.png)}
+.aisec-col{display:flex;flex-direction:column;gap:3px;max-width:250px;min-width:0}
+.aisec-name{font-size:11px;color:#3d4a5c}
+.aisec-bub{background:#fff;border-radius:16px;padding:8px 11px;font-size:14px;line-height:1.45;white-space:pre-line;word-break:break-word}
+.me .aisec-bub{background:var(--aisec-me)}
+.aisec-meta{font-size:10px;color:#3d4a5c;align-self:flex-end;white-space:nowrap}
+.aisec-chip-time{align-self:center;background:rgba(0,0,0,.25);color:#fff;font-size:11px;border-radius:10px;padding:2px 10px}
+.aisec-input{height:46px;flex:none;background:#fff;border-top:1px solid #e3e5e8;display:flex;align-items:center;gap:12px;padding:0 12px;color:#9aa0a6;font-size:18px}
+.aisec-input span{flex:1;height:32px;border-radius:16px;background:#F2F3F5;font-size:13px;display:flex;align-items:center;padding:0 12px}
+.aisec-qr{display:flex;gap:6px;flex-wrap:wrap;padding-left:41px}
+.aisec-qr > span{position:relative;background:#fff;border:1px solid #cfd5df;border-radius:14px;padding:3px 10px;font-size:12px;color:#333}
+/* 皮可 Flex 卡片（kilo） */
+.aisec-card{width:246px;background:#fff;border-radius:14px;overflow:hidden;font-size:13px;color:var(--aisec-card-ink)}
+.aisec-card .h{background:var(--aisec-card-hd);padding:12px;font-weight:700;font-size:14px}
+.aisec-card.sun .h{background:var(--aisec-card-sun)}
+.aisec-card .h small{display:block;font-weight:400;font-size:11px;margin-top:2px}
+.aisec-card .b{padding:12px;display:flex;flex-direction:column;gap:6px;line-height:1.45}
+.aisec-card .f{padding:0 12px 12px;display:flex;gap:8px}
+.aisec-btn{position:relative;overflow:hidden;flex:1;text-align:center;border-radius:8px;padding:9px 6px;font-size:13px;font-weight:700;background:var(--aisec-card-btn);color:#fff}
+.aisec-btn.ghost{background:#EEF0F6;color:var(--aisec-card-ink)}
+.aisec-strike{position:relative;color:var(--aisec-sub)}
+.aisec-strike:after{content:"";position:absolute;left:0;top:52%;height:1.5px;background:#B8405C;width:var(--aisec-w,100%)}
+/* 點擊效果 */
+.aisec-tap{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.75);border:3px solid rgba(0,0,0,.25);pointer-events:none}
+/* 時間跳轉／標籤 */
+.aisec-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(17,24,39,.55);z-index:20}
+.aisec-overlay b{background:#fff;border-radius:18px;padding:14px 22px;font-size:20px}
+.aisec-badge{position:absolute;bottom:68px;left:50%;transform:translateX(-50%);z-index:30;background:#111;color:#fff;font-size:13px;font-weight:700;border-radius:14px;padding:5px 14px;white-space:nowrap}
+/* 會員中心 LIFF */
+.aisec-liff{background:linear-gradient(160deg,#EDE7FB,#D9E4FB,#F7F2FF);color:var(--aisec-liff-ink)}
+.aisec-liff .aisec-hdr{background:#fff;justify-content:space-between}
+.aisec-lbody{flex:1;overflow:hidden;padding:12px;display:flex;flex-direction:column;gap:10px}
+.aisec-panel{background:#fff;border-radius:16px;padding:12px;box-shadow:0 3px 0 var(--aisec-liff-linec)}
+.aisec-panel h3{font-size:15px;margin-bottom:8px}
+.aisec-tabs{height:56px;flex:none;background:#fff;border-top:1px solid var(--aisec-liff-linec);display:grid;grid-template-columns:repeat(3,1fr);font-size:11px;text-align:center;color:var(--aisec-liff-sub)}
+.aisec-tabs div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.aisec-tabs div b{font-size:18px}
+.aisec-tabs .on{color:var(--aisec-liff-deep);font-weight:700}
+.aisec-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:12px}
+.aisec-cal span{height:32px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.aisec-cal .w{height:18px;color:var(--aisec-liff-sub);font-size:11px}
+.aisec-cal .dot:after{content:"";width:5px;height:5px;border-radius:50%;background:var(--aisec-liff-main);position:absolute;bottom:3px}
+.aisec-cal .sel{background:var(--aisec-liff-deep);color:#fff;font-weight:700}
+.aisec-cal .sel.dot:after{background:#fff}
+.aisec-ev{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#F4F2FE;font-size:13px}
+.aisec-ev b{font-size:14px}
+.aisec-ev em{font-style:normal;font-size:11px;color:var(--aisec-liff-sub)}
+.aisec-src{display:inline-block;background:#E4E8FF;color:var(--aisec-liff-deep);border-radius:8px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:4px}
+.aisec-wall{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.aisec-note{border-radius:12px;padding:10px;font-size:13px;min-height:70px;display:flex;flex-direction:column;gap:4px}
+.aisec-note small{font-size:10px;font-weight:700}
+.aisec-note.todo{background:#E3F6E5}.aisec-note.todo small{color:#2E8B47}
+.aisec-note.rem{background:#FFF3CF}.aisec-note.rem small{color:#8A5A12}
+.aisec-note.memo{background:#EDE9FB}.aisec-note.memo small{color:#5866D6}
+.aisec-seg{display:flex;background:#EEF0FB;border-radius:10px;padding:3px;font-size:12px}
+.aisec-seg span{flex:1;text-align:center;padding:5px;border-radius:8px;color:var(--aisec-liff-sub)}
+.aisec-seg .on{background:#fff;color:var(--aisec-liff-ink);font-weight:700}
+.aisec-req{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--aisec-liff-linec);border-radius:12px}
+.aisec-req .t{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:700}
+.aisec-tag{background:#E4E8FF;color:var(--aisec-liff-deep);border-radius:6px;padding:1px 6px;font-size:11px}
+.aisec-req .row{display:flex;gap:8px}
+.aisec-toast{position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(17,24,39,.88);color:#fff;font-size:14px;border-radius:12px;padding:10px 16px;white-space:nowrap;z-index:25}
+.aisec-tog{display:flex;justify-content:space-between;font-size:13px;padding:4px 0}
+.aisec-tog b{color:var(--aisec-line)}
+/* 鎖定畫面 */
+.aisec-lock{background:linear-gradient(170deg,#2B3A67,#6A7BB8 60%,#C7B8E8);color:#fff;align-items:center}
+.aisec-lock .clock{font-size:64px;font-weight:300;margin-top:70px;letter-spacing:2px}
+.aisec-lock .date{font-size:15px;opacity:.9}
+.aisec-notif{position:relative;width:332px;margin-top:40px;background:rgba(255,255,255,.88);color:#111;border-radius:18px;padding:11px 13px;display:flex;gap:10px;font-size:13px;overflow:hidden}
+.aisec-notif .ic{flex:none;width:36px;height:36px;border-radius:9px;background:var(--aisec-line);color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
+.aisec-notif b{display:block;font-size:13px}
+/* 截圖圖片 */
+.aisec-shot{width:200px;background:#fff;border-radius:12px;overflow:hidden;font-size:10.5px;border:1px solid #ccd}
+.aisec-shot .t{background:#3B6FD8;color:#fff;font-weight:700;padding:6px 8px;font-size:12px}
+.aisec-shot div div{display:grid;grid-template-columns:52px 34px 1fr;padding:5px 8px;border-top:1px solid #eef}
+</style>
+</head>
+<body>
+<div class="aisec-phone" id="aisec_phone"></div>
+<script src="aisec_scenes.js"></script>
+<script>
+/* 動畫引擎：每個有 data-at 的元素依時間 t 計算樣式；可逐格渲染（輸出影片用） */
+(function(){
+  const aisec_q = new URLSearchParams(location.search);
+  const aisec_scene = window.AISEC_SCENES[+(aisec_q.get('s') || 1) - 1];
+  const aisec_phone = document.getElementById('aisec_phone');
+  aisec_phone.innerHTML = aisec_scene.html;
+  window.aisec_dur = aisec_scene.dur;
+  const aisec_ease = p => 1 - Math.pow(1 - p, 3);
+  const aisec_back = p => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+  const aisec_els = [...aisec_phone.querySelectorAll('[data-at]')];
+  window.aisec_render = function(t){
+    for (const el of aisec_els){
+      const at = +el.dataset.at, fx = el.dataset.fx || 'pop';
+      const raw = (t - at) / (fx === 'slide' ? 0.35 : fx === 'tap' ? 0.45 : 0.25);
+      const p = Math.max(0, Math.min(1, raw));
+      if (fx === 'pop'){
+        el.style.display = t < at ? 'none' : '';
+        el.style.opacity = aisec_ease(p);
+        el.style.transform = `translateY(${(1 - aisec_ease(p)) * 10}px) scale(${0.9 + 0.1 * aisec_back(p)})`;
+      } else if (fx === 'slide' || fx === 'slidel'){
+        const dir = fx === 'slide' ? 1 : -1;
+        el.style.visibility = t < at ? 'hidden' : 'visible';
+        el.style.transform = `translateX(${(1 - aisec_ease(p)) * 100 * dir}%)`;
+      } else if (fx === 'fade'){
+        el.style.visibility = t < at ? 'hidden' : 'visible';
+        el.style.opacity = aisec_ease(p);
+      } else if (fx === 'fadeout'){
+        el.style.opacity = 1 - aisec_ease(p);
+        el.style.visibility = p >= 1 ? 'hidden' : 'visible';
+      } else if (fx === 'tap'){
+        el.style.visibility = (t < at || raw > 1) ? 'hidden' : 'visible';
+        el.style.transform = `scale(${0.4 + aisec_ease(p) * 0.9})`;
+        el.style.opacity = 1 - p * 0.8;
+      } else if (fx === 'strike'){
+        el.style.setProperty('--aisec-w', (t < at ? 0 : aisec_ease(p) * 100) + '%');
+      } else if (fx === 'hl'){
+        const k = t < at ? 0 : aisec_ease(p);
+        el.style.boxShadow = `0 0 0 ${k * 3}px #FFC53D`;
+        el.style.transform = `scale(${1 + Math.sin(Math.min(1, Math.max(0, (t - at) / 0.5)) * Math.PI) * 0.12})`;
+      } else if (fx === 'drop'){
+        el.style.visibility = t < at ? 'hidden' : 'visible';
+        el.style.transform = `translateY(${(1 - aisec_back(p)) * -60}px)`;
+        el.style.opacity = aisec_ease(p);
+      }
+    }
+    for (const box of aisec_phone.querySelectorAll('.aisec-msgs')) box.scrollTop = box.scrollHeight;
+  };
+  window.aisec_render(0);
+  if (!aisec_q.has('render')){
+    const aisec_t0 = performance.now();
+    const aisec_loop = () => { const t = ((performance.now() - aisec_t0) / 1000) % (aisec_scene.dur + 1); window.aisec_render(t); requestAnimationFrame(aisec_loop); };
+    requestAnimationFrame(aisec_loop);
+  }
+})();
+</script>
+</body>
+</html>
