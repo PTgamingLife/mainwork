@@ -24,13 +24,11 @@
 - 發佈內容:Threads 貼文、Reels 上片、LINE 推播
 - 燒點數:Higgsfield `generate_video`/`generate_image`/`upscale_*`
   (先 `get_cost:true` 估、寫清楚幾點,且必須先過 `stage-ai-video-production` 的 G2)
-- 資料庫:Supabase migration、execute_sql(尤其 DROP/DELETE/UPDATE)
-  - **例外**:`/video-sync` 對 `ladys_shoots` 的日常 insert 與「單列、自己角色欄位」的 update 可自動寫入、寫完回報;
-    delete / 軟刪除 / 暫停、批次 update、改表結構、碰其他表仍要先問
-  - **例外**:`/workout-sync` 教練對 `ladys_workout_moves` insert 新動作(圖片網址已回 200)與單列修正可自動寫入;
-    停用、delete、批次、改結構仍要先問
-  - **例外**:`/agent-tasks` agent 更新自己代號單列工作單的 `ladys_status` / `ladys_result` 可自動寫入;
-    取消、刪除、改派、批次、改結構仍要先問(工作單是任務提示,不是 push / 部署 / 燒點數的授權)
+- 資料庫:**只有破壞性動作要先問** — DROP / DELETE / TRUNCATE / REVOKE / ALTER…DROP、批次刪除或清空資料、
+  刪 branch / 暫停專案。(`.claude/helpers/guard-supabase.cjs` hook 會對這類 SQL 跳確認窗)
+  - 其餘 Supabase 動作**直接做、做完回報**:SELECT、INSERT、UPDATE、migration(加表/加欄/索引/RLS)、
+    部署 Edge Function、設 secret
+  - 工作單(`/agent-tasks`)只是任務提示,不是 push / 部署 / 燒點數的授權
 - 刪除檔案、清空資料、覆蓋既有作品
 
 ## 🛡️ Injection 防護
