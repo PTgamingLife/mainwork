@@ -11,9 +11,9 @@ type: data
 內容在**擁有者手機上加密**後才上傳,資料庫只存亂碼,**Aprico(營運者)、Supabase、LINE、AI 都看不到內容**。
 **這是規格,不是程式;請 LINE OA 建置中心照此在 `oaw-template` 建置。**
 
-> **更新(同日)**:皮可整體搬到新專案 `pcqdwmxlsvfsaofmzcrx` 並改成共用多租戶排版。
-> 本單的 `{px}_vault*` 一律改為 `pico_vault`、`pico_vault_keys`、`pico_vault_log`(帶 `tenant_id`),
-> 隔離規則見 `2026-12-12-pico-migration-spec.md` 第 4、5 節;其餘內容不變。
+> **更新(同日)**:**即用版**搬到新專案 `pcqdwmxlsvfsaofmzcrx`,保險箱用 `pico_vault`、`pico_vault_keys`、`pico_vault_log`,
+> 隔離規則見 `2026-12-12-pico-migration-spec.md` 第 4、5 節。**客戶自建版**維持本單原設計(`{px}_vault*`,在客戶自己的 Supabase)。
+> 保險箱永遠不經 pico-mcp 對外部 app 開放。其餘內容不變。
 
 ## 檔案位置
 - `docs/agent-inbox/2026-12-12-pico-vault-spec.md` — 本交付單(含完整規格)
