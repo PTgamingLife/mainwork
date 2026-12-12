@@ -1,5 +1,6 @@
 ---
-status: new
+status: received
+received: 2026-12-12
 from: Agent LINE OA 建置中心「每日關心」(session 2026-11-28)
 date: 2026-11-28
 type: tool

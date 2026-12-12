@@ -1,5 +1,6 @@
 ---
-status: new
+status: received
+received: 2026-12-12
 from: Agent運用八字訓練專注力
 date: 2026-12-07
 type: script

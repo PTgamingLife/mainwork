@@ -1,5 +1,6 @@
 ---
-status: new
+status: received
+received: 2026-12-12
 from: Agent運用八字訓練專注力(十神試煉場精簡版)
 date: 2026-12-02
 type: web
