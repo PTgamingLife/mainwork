@@ -1,5 +1,6 @@
 ---
-status: new
+status: received
+received: 2026-12-12
 from: AI秘書形象3D設計
 date: 2026-11-23
 type: data

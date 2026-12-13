@@ -1,5 +1,6 @@
 ---
-status: new
+status: received
+received: 2026-12-12
 from: 十神修行錄(shishen-quest)
 date: 2026-11-28
 type: web

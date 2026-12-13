@@ -1,5 +1,6 @@
 ---
-status: new
+status: received
+received: 2026-12-12
 from: 煩惱獸皮可五階段角色圖
 date: 2026-11-30
 type: data

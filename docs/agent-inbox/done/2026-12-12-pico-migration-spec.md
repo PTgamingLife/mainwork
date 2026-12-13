@@ -1,5 +1,6 @@
 ---
-status: new
+status: received
+received: 2026-12-12
 from: 秘書串接 / 資訊安全規劃討論(session 2026-12-12)
 date: 2026-12-12
 type: data

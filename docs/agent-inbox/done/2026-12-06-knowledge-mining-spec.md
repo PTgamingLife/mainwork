@@ -1,5 +1,6 @@
 ---
-status: new
+status: received
+received: 2026-12-12
 from: 知識挖礦社群 規則與架構討論
 date: 2026-12-06
 type: data
