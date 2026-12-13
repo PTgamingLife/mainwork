@@ -11,3 +11,4 @@
 | 秘書版卜卦模組 | 指令卜卦→卡片搖 6 爻 | done/2026-12-07-secretary-iching.md | 已做(sec_iching) |
 | 皮可搬家+隔離+pico-mcp(規格) | 搬到 pcqdwmxlsvfsaofmzcrx、pico_* RLS 隔離、MCP 串接 | done/2026-12-12-pico-migration-spec.md | 依第 8 節分步,每步先問 |
 | 皮可保險箱(規格) | L3 機密 E2EE(PBKDF2+AES-GCM) | done/2026-12-12-pico-vault-spec.md | oaw-template 建置;即用版用 pico_vault* |
+| 皮可大腦+BYO+自我說明(規格) | 關聯網+全文+gte-small、自帶 Supabase、pico_guide | done/2026-12-13-pico-brain-byo-spec.md | 第 1 階段由「皮可大腦」session 建置;覆蓋搬家規格的向量與自建版 |
