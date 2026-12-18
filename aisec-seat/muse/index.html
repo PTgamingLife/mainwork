@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Muse！用得好，又不怕洩密｜12/24 實體小班</title>
+<meta name="description" content="12/24（四）19:30–21:30 實體小班，帶手機當場調好 Muse 的隱私設定。學費 NT$200 現場繳，限額 15 位，線上選位。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Baloo+2:wght@600;800&display=swap">
+<style>
+/* 版面：深夜資安藍。深藍 60%／白 30%／青藍 10% */
+:root{
+  --mc-bg:#0B1F3A; --mc-card:#112A4D; --mc-card2:#16355F; --mc-line:#24456F;
+  --mc-text:#FFFFFF; --mc-muted:#A9BCD6; --mc-accent:#22D3EE; --mc-accent-d:#0891B2;
+  --mc-sel:#FFFFFF; --mc-taken:#5B7398; --mc-warn:#FCA5A5;
+  --mc-f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --mc-f-num:"Baloo 2","Noto Sans TC",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--mc-bg);color:var(--mc-text);font-family:var(--mc-f-body);font-size:16px;line-height:1.6}
+.mc-wrap{max-width:880px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{text-wrap:balance;margin:0}
+.mc-num{font-family:var(--mc-f-num);font-variant-numeric:tabular-nums}
+.mc-preview{background:#FDE68A;color:#3B2F06;text-align:center;font-size:14px;font-weight:700;padding:8px 12px}
+
+.mc-hero{padding-block:40px 28px;position:relative}
+.mc-tag{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--mc-bg);background:var(--mc-accent);border-radius:999px;padding:6px 14px}
+.mc-hero h1{font-size:clamp(34px,7vw,58px);font-weight:900;line-height:1.15;margin-top:16px;letter-spacing:.5px}
+.mc-hero h1 em{font-style:normal;color:var(--mc-accent)}
+.mc-hero .mc-sub{font-size:clamp(18px,2.8vw,22px);font-weight:700;margin:10px 0 0}
+.mc-hero .mc-lead{font-size:16px;color:var(--mc-muted);margin:8px 0 0}
+.mc-ticket{margin-top:24px;display:grid;grid-template-columns:repeat(4,auto);gap:12px 26px;align-items:end;background:var(--mc-card);border:2px dashed var(--mc-line);border-radius:18px;padding:18px 22px}
+.mc-ticket dt{font-size:13px;color:var(--mc-muted);letter-spacing:1px}
+.mc-ticket dd{margin:2px 0 0;font-weight:700;font-size:17px}
+.mc-ticket .mc-big{font-size:30px;color:var(--mc-accent);line-height:1}
+.mc-points{margin:12px 0 0;font-size:15px;color:var(--mc-muted)}
+.mc-points b{color:var(--mc-text)}
+.mc-cta{display:inline-block;margin-top:20px;background:var(--mc-accent);color:var(--mc-bg);font-weight:900;font-size:18px;text-decoration:none;border-radius:14px;padding:13px 26px;box-shadow:0 4px 0 var(--mc-accent-d)}
+.mc-cta:active{transform:translateY(2px);box-shadow:0 2px 0 var(--mc-accent-d)}
+
+.mc-sec{padding-block:26px}
+.mc-sec h2{font-size:24px;font-weight:900;margin-bottom:14px}
+.mc-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mc-cards.mc-four{grid-template-columns:repeat(4,1fr)}
+.mc-cards div{background:var(--mc-card);border:1px solid var(--mc-line);border-radius:16px;padding:16px;min-width:0}
+.mc-cards b{display:block;font-size:18px;margin-bottom:4px}
+.mc-cards p{margin:0;color:var(--mc-muted);font-size:15px}
+.mc-cards .mc-step{font-family:var(--mc-f-num);font-weight:800;color:var(--mc-accent);font-size:15px}
+.mc-note{font-size:13px;color:var(--mc-muted);margin:10px 0 0}
+.mc-layers{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mc-layers li{display:flex;gap:12px;align-items:center;background:var(--mc-card);border:1px solid var(--mc-line);border-radius:14px;padding:10px 14px}
+.mc-layers .mc-lv{font-family:var(--mc-f-num);font-weight:800;font-size:18px;min-width:34px;color:var(--mc-accent)}
+.mc-layers li.mc-l3{border-color:var(--mc-warn)}
+.mc-layers li.mc-l3 .mc-lv{color:var(--mc-warn)}
+.mc-layers span{color:var(--mc-muted);font-size:14px}
+.mc-flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:4px 28px}
+.mc-flow li{display:flex;gap:14px;padding:7px 0;border-bottom:1px dashed var(--mc-line);font-size:15px}
+.mc-flow time{font-family:var(--mc-f-num);font-weight:800;color:var(--mc-accent);min-width:48px}
+
+.mc-pick{background:var(--mc-card);border-radius:28px 28px 0 0;margin-top:12px}
+.mc-pick .mc-wrap{padding-block:30px 40px}
+.mc-pick-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.mc-pick-head p{margin:0;color:var(--mc-muted);font-size:15px}
+.mc-pick-head b{color:var(--mc-accent)}
+.mc-room{margin-top:14px;background:var(--mc-bg);border-radius:22px;padding:10px;border:1px solid var(--mc-line)}
+.mc-room svg{display:block;width:100%;height:auto}
+.mc-legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mc-muted);margin:10px 4px 0}
+.mc-legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.mc-seat{cursor:pointer;outline:none}
+.mc-ring{fill:rgba(34,211,238,.25);stroke:var(--mc-accent);stroke-width:3;stroke-dasharray:6 5}
+.mc-pin{fill:var(--mc-accent-d);stroke:#fff;stroke-width:3}
+.mc-seat--free:hover .mc-ring,.mc-seat--free:focus-visible .mc-ring{fill:rgba(34,211,238,.5)}
+.mc-seat.is-sel .mc-ring{fill:rgba(255,255,255,.3);stroke:var(--mc-sel);stroke-dasharray:none}
+.mc-seat.is-sel .mc-pin{fill:var(--mc-bg)}
+.mc-seat--taken:focus-visible rect{stroke-width:3}
+@media (prefers-reduced-motion:no-preference){
+  .mc-seat--free:not(.is-sel) .mc-ring{animation:mc-pulse 1.8s ease-in-out infinite}
+  @keyframes mc-pulse{50%{fill:rgba(34,211,238,.06)}}
+}
+.mc-alert{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:rgba(252,165,165,.15);color:var(--mc-warn);font-weight:700}
+
+.mc-panel{margin-top:18px;background:var(--mc-bg);border-radius:22px;padding:20px;border:1px solid var(--mc-line);display:grid;gap:18px}
+.mc-row-label{font-size:14px;font-weight:700;color:var(--mc-muted);margin-bottom:6px}
+#mc_pick_seat{font-weight:800;font-size:18px;color:var(--mc-accent)}
+#mc_pick_seat.is-empty{color:var(--mc-muted);font-weight:500;font-size:16px}
+.mc-animals{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.mc-animal{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid var(--mc-line);background:var(--mc-card2);border-radius:16px;padding:8px 4px 6px;font:inherit;font-weight:700;color:var(--mc-text);cursor:pointer}
+.mc-animal:hover:not(:disabled){border-color:var(--mc-accent)}
+.mc-animal:focus-visible{outline:3px solid var(--mc-accent);outline-offset:2px}
+.mc-animal.is-on{border-color:var(--mc-accent);background:#1C4A7A;box-shadow:0 3px 0 var(--mc-accent-d)}
+.mc-animal:disabled{opacity:.35;cursor:not-allowed;filter:grayscale(1)}
+.mc-animal em{position:absolute;top:6px;right:6px;font-style:normal;font-size:11px;background:#000;color:#fff;border-radius:6px;padding:0 5px}
+.mc-fields{display:grid;grid-template-columns:1.2fr 1.2fr 1fr;gap:12px}
+.mc-fields label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--mc-muted)}
+.mc-fields input{font:inherit;font-size:17px;color:var(--mc-text);border:2px solid var(--mc-line);border-radius:12px;padding:10px 12px;background:var(--mc-card2);width:100%;min-width:0}
+.mc-fields input::placeholder{color:#6F86A8}
+.mc-fields input:focus{outline:none;border-color:var(--mc-accent)}
+.mc-hint{font-size:13px;color:var(--mc-muted);margin:0}
+.mc-pay{margin:0;font-size:15px;background:var(--mc-card2);border-left:4px solid var(--mc-accent);border-radius:8px;padding:10px 14px}
+#mc_submit{font:inherit;font-weight:900;font-size:18px;background:var(--mc-accent);color:var(--mc-bg);border:0;border-radius:14px;padding:14px;cursor:pointer;box-shadow:0 4px 0 var(--mc-accent-d)}
+#mc_submit:disabled{opacity:.6;cursor:wait}
+#mc_msg{min-height:1.4em;margin:0;font-weight:700;color:var(--mc-warn)}
+.mc-done{text-align:center;display:grid;gap:12px;justify-items:center}
+.mc-done-card{display:flex;gap:16px;align-items:center;text-align:left;background:var(--mc-card2);border:2px solid var(--mc-accent);border-radius:20px;padding:14px 22px}
+.mc-done-card p{margin:0;color:var(--mc-muted)}
+.mc-done-card .mc-done-name{font-size:22px;font-weight:900;color:var(--mc-text)}
+.mc-linkbtn{font:inherit;background:none;border:0;color:var(--mc-accent);text-decoration:underline;cursor:pointer;font-weight:700}
+
+.mc-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;z-index:20}
+.mc-modal-box{background:var(--mc-card);border:1px solid var(--mc-line);border-radius:20px;padding:22px;width:min(360px,100%);display:grid;gap:12px}
+#mc_cancel_who{display:flex;gap:12px;align-items:center}
+#mc_cancel_who b{display:block;font-size:14px;color:var(--mc-muted)}
+#mc_cancel_who span{font-size:20px;font-weight:900}
+.mc-modal-box input{font:inherit;font-size:22px;letter-spacing:8px;text-align:center;border:2px solid var(--mc-line);border-radius:12px;padding:8px;width:100%;background:var(--mc-card2);color:var(--mc-text)}
+.mc-modal-actions{display:flex;gap:10px}
+.mc-modal-actions button{flex:1;font:inherit;font-weight:800;border-radius:12px;padding:11px;cursor:pointer;border:2px solid var(--mc-line);background:var(--mc-card2);color:var(--mc-text)}
+#mc_cancel_go{background:#DC2626;border-color:#DC2626;color:#fff}
+#mc_cancel_msg{margin:0;min-height:1.3em;color:var(--mc-warn);font-weight:700;font-size:14px}
+
+.mc-foot{background:#06142A;color:var(--mc-muted)}
+.mc-foot .mc-wrap{padding-block:26px 34px;display:grid;gap:6px;font-size:15px}
+.mc-foot b{color:#fff}
+
+@media (max-width:640px){
+  .mc-ticket{grid-template-columns:repeat(2,1fr)}
+  .mc-cards,.mc-cards.mc-four{grid-template-columns:1fr;gap:10px}
+  .mc-cards div{padding:12px}
+  .mc-flow{grid-template-columns:1fr}
+  .mc-animals{grid-template-columns:repeat(5,1fr);gap:6px}
+  .mc-animal span{font-size:12px}
+  .mc-fields{grid-template-columns:1fr}
+}
+</style>
+<!-- Meta 像素：只回報瀏覽與「選位成功」，不傳姓名與手機 -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','2304791576969271');
+fbq('track','PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2304791576969271&amp;ev=PageView&amp;noscript=1"></noscript>
+</head>
+<body>
+<header class="mc-wrap mc-hero">
+  <span class="mc-tag">實體小班｜限額 15 位</span>
+  <h1>Muse！用得好，<br>又不怕<em>洩密</em></h1>
+  <p class="mc-sub">如何保護好你的 AI 🧠 大腦</p>
+  <p class="mc-lead">2 小時，帶手機來，當場把 Muse 的隱私設定一項項調好，再寫好一份屬於你的保密規則。</p>
+  <dl class="mc-ticket">
+    <div><dt>日期</dt><dd>12/24（四）19:30–21:30</dd></div>
+    <div><dt>地點</dt><dd>確認後通知</dd></div>
+    <div><dt>學費</dt><dd><span class="mc-big mc-num">200</span> 元・現場繳</dd></div>
+    <div><dt>剩餘名額</dt><dd class="mc-big mc-num"><span class="mc-left">–</span> / 15</dd></div>
+  </dl>
+  <p class="mc-points"><b>只要帶手機</b>，不用帶電腦。</p>
+  <a class="mc-cta" href="#mc_pick">選我的座位 →</a>
+</header>
+
+<section class="mc-wrap mc-sec">
+  <h2>Muse 很好用，但你知道它記住了什麼嗎？</h2>
+  <div class="mc-cards">
+    <div><b>預設拿對話訓練</b><p>不去設定裡關掉，你跟 Muse 說的話預設會被拿去訓練模型。</p></div>
+    <div><b>「始終允許」一按就不再問</b><p>國外已有使用者因為授權太寬，地址被 Muse 外流的報導。</p></div>
+    <div><b>它會記住你身邊的人</b><p>外媒報導 Muse 會持續更新你和你提過的人的資料，按「忘記」也不一定刪得乾淨。</p></div>
+  </div>
+  <p class="mc-note">資料來源：TechCrunch、TIME、INSIDE、數位時代等 2026 年 9～12 月報導。</p>
+</section>
+
+<section class="mc-wrap mc-sec">
+  <h2>先學會分級：你的 AI 大腦有四層</h2>
+  <ul class="mc-layers">
+    <li><span class="mc-lv">L0</span><div><b>公開</b>　<span>網路上本來就查得到的，放心給</span></div></li>
+    <li><span class="mc-lv">L1</span><div><b>工作</b>　<span>會議、專案進度，給之前先去掉客戶名字</span></div></li>
+    <li><span class="mc-lv">L2</span><div><b>生活</b>　<span>家人、行程、健康，想清楚再給</span></div></li>
+    <li class="mc-l3"><span class="mc-lv">L3</span><div><b>絕對不給</b>　<span>密碼、證件號碼、卡號、帳號</span></div></li>
+  </ul>
+</section>
+
+<section class="mc-wrap mc-sec">
+  <h2>這堂課你會帶走</h2>
+  <div class="mc-cards mc-four">
+    <div><span class="mc-step">01</span><b>設定健檢</b><p>跟著做，把手機上 Muse 的隱私設定一項項調好。</p></div>
+    <div><span class="mc-step">02</span><b>保密規則</b><p>寫一份規則存進 Muse 記憶，讓它自己知道什麼不能碰。</p></div>
+    <div><span class="mc-step">03</span><b>安全用法</b><p>哪些事交給 Muse 很好用、又不用擔心外流。</p></div>
+    <div><span class="mc-step">04</span><b>講義三件套</b><p>設定檢查表、大腦分級表、保密規則範本，回家照著用。</p></div>
+  </div>
+</section>
+
+<section class="mc-wrap mc-sec">
+  <h2>當天流程</h2>
+  <ol class="mc-flow">
+    <li><time>19:30</time>開場：Muse 是什麼、能做什麼</li>
+    <li><time>19:40</time>三個真實事件：AI 助理怎麼洩密</li>
+    <li><time>20:00</time>四層 AI 大腦分級</li>
+    <li><time>20:20</time>實作 1：手機設定健檢</li>
+    <li><time>20:50</time>實作 2：把保密規則寫進記憶</li>
+    <li><time>21:05</time>安全又好用的情境</li>
+    <li><time>21:20</time>Q&amp;A</li>
+  </ol>
+</section>
+
+<section class="mc-pick" id="mc_pick">
+  <div class="mc-wrap">
+    <div class="mc-pick-head">
+      <h2>選位置，選你的動物</h2>
+      <p>先選先贏，還剩 <b class="mc-left mc-num">–</b> 個位置</p>
+    </div>
+    <div class="mc-room">
+      <svg id="mc_room_svg" role="img" aria-label="教室俯瞰示意圖：前方投影幕與講台，3 排座位，每排 5 位">
+        <g id="mc_room_static"></g>
+        <g id="mc_seats_layer"></g>
+      </svg>
+      <div class="mc-legend">
+        <span><i style="background:var(--mc-accent)"></i>空位，點一下選擇</span>
+        <span><i style="background:var(--mc-sel)"></i>你選的位置</span>
+        <span><i style="background:var(--mc-taken)"></i>有人了，點一下可用密碼取消</span>
+      </div>
+      <p class="mc-hint" style="margin:6px 4px 0">座位圖是示意，地點確定後會換成實際場地，你選的位置號碼不變。</p>
+    </div>
+    <p class="mc-alert" id="mc_load_err" hidden>座位資料讀取失敗，請重新整理頁面。</p>
+    <p class="mc-alert" id="mc_full" hidden>15 個位置都滿了，想排候補請私訊柏廷老師。</p>
+    <form class="mc-panel" id="mc_form" novalidate>
+      <div><div class="mc-row-label">① 你的位置</div><div id="mc_pick_seat" class="is-empty"></div></div>
+      <div><div class="mc-row-label">② 選一隻代表你的動物（不能重複）</div><div class="mc-animals" id="mc_animals"></div></div>
+      <div>
+        <div class="mc-row-label">③ 填寫資料</div>
+        <div class="mc-fields">
+          <label for="mc_name">姓名<input id="mc_name" maxlength="20" autocomplete="name" placeholder="王小明"></label>
+          <label for="mc_phone">手機<input id="mc_phone" inputmode="numeric" maxlength="12" autocomplete="tel" placeholder="0912345678"></label>
+          <label for="mc_pin">取消用密碼（4 位數字）<input id="mc_pin" inputmode="numeric" maxlength="4" placeholder="例如 2580"></label>
+        </div>
+        <p class="mc-hint">姓名會顯示在座位上；手機只有柏廷老師看得到，地點確定後會用它通知你。想換位子，點自己的座位輸入密碼即可取消。</p>
+      </div>
+      <p class="mc-pay">學費 <b>NT$200</b>，課程當天現場繳交，選位不用先付款。</p>
+      <button type="submit" id="mc_submit">確認選位</button>
+      <p id="mc_msg" role="status" aria-live="polite"></p>
+    </form>
+    <div class="mc-panel mc-done" id="mc_done" hidden>
+      <h3>選位成功！</h3>
+      <div class="mc-done-card" id="mc_done_card"></div>
+      <p class="mc-hint">請記住你的 4 位數密碼，換位子時要用。地點確定後會通知你。</p>
+      <button type="button" class="mc-linkbtn" id="mc_again">幫朋友再選一個位置</button>
+    </div>
+  </div>
+</section>
+
+<footer class="mc-foot">
+  <div class="mc-wrap">
+    <div><b>講師</b>　柏廷老師</div>
+    <div><b>時間</b>　12/24（四）19:30–21:30</div>
+    <div><b>地點</b>　確認後通知（會打電話或傳訊息到你留的手機）</div>
+    <div><b>學費</b>　NT$200，當天現場繳交</div>
+    <div><b>提醒</b>　請攜帶手機與充電線。</div>
+    <div style="font-size:12px;opacity:.7;margin-top:6px">本頁使用 Meta 像素統計廣告成效，只記錄瀏覽與是否完成選位，不會傳送你的姓名與手機。</div>
+  </div>
+</footer>
+
+<div class="mc-modal" id="mc_cancel" hidden>
+  <div class="mc-modal-box" role="dialog" aria-modal="true" aria-labelledby="mc_cancel_title">
+    <h3 id="mc_cancel_title">取消這個座位？</h3>
+    <div id="mc_cancel_who"></div>
+    <label for="mc_cancel_pin" class="mc-row-label">輸入選位時設定的 4 位數密碼</label>
+    <input id="mc_cancel_pin" inputmode="numeric" maxlength="4" autocomplete="off">
+    <p id="mc_cancel_msg" role="status" aria-live="polite"></p>
+    <div class="mc-modal-actions">
+      <button type="button" id="mc_cancel_close">不取消</button>
+      <button type="button" id="mc_cancel_go">取消座位</button>
+    </div>
+  </div>
+</div>
+<script src="mc_room.js"></script>
+<script src="mc_app.js"></script>
+</body>
+</html>
