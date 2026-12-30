@@ -24,11 +24,17 @@ function main() {
   const cmd = input && input.tool_input && input.tool_input.command;
   if (typeof cmd !== 'string' || !cmd) return 0;
 
+  // 引號與 heredoc 內的 > 不是重定向(如 'x => (x)'),先清空再掃;
+  // 引號巢狀寫壞而露在外面的 > 仍會被抓到。
+  const bare = cmd
+    .replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\n|$)/g, '$3')
+    .replace(/\\[\s\S]|'[^']*'|"(?:\\[\s\S]|[^"\\])*"/g, (s) => (s[0] === '\\' ? s : '""'));
+
   const re = /(?<![0-9&>])>(?!>|&)\s*("[^"]*"|'[^']*'|[^\s|;&]+)/g;
   let m;
-  while ((m = re.exec(cmd)) !== null) {
+  while ((m = re.exec(bare)) !== null) {
     const target = m[1];
-    const next = cmd.charAt(re.lastIndex);
+    const next = bare.charAt(re.lastIndex);
     if (/[(){}]/.test(target) || /[(){}]/.test(next)) {
       process.stderr.write(
         `[guard-redirect] 擋下:偵測到把程式碼片段當成重定向目標(> ${target})。\n` +
