@@ -3,10 +3,10 @@
     "plantoflife": {
       "command": "node",
       "args": [
-        "C:\\Users\\nancy\\OneDrive\\桌面\\AI_use\\claudeskill\\code\\scripts\\plantoflife-mcp.mjs"
+        "${CLAUDE_PROJECT_DIR:-.}/scripts/plantoflife-mcp.mjs"
       ],
       "env": {
-        "POL_SECRET": "${POL_SECRET}"
+        "POL_SECRET": "${POL_SECRET:-}"
       }
     }
   }
